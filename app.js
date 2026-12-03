@@ -15,6 +15,7 @@ const products = {
   gdps: { id:"gdps", title:"TL GDPS", code:"TL / GDPS", description:"Приватный сервер Geometry Dash", url:"https://tlgdps.duckdns.org/", accent:"#b3ff54", topics:["Не получается подключиться","Проблема с установкой","Ошибка в игре","Вопрос по серверу","Предложение","Другое"], detailLabel:"Устройство и версия игры", detailPlaceholder:"Например, Android 14, Geometry Dash 2.2", theme:"gdps", mark:"✳", eyebrow:"PLAYER SUPPORT // TL GDPS" },
   other: { id:"other", title:"Другие проекты", code:"TL / SUPPORT", description:"Общий вопрос или помощь по другому проекту Toolgool", url:"", accent:"#c65b38", topics:["Ошибка или сбой","Вопрос по проекту","Идея или предложение","Другое"], detailLabel:"Какой проект?", detailPlaceholder:"Напиши название проекта", theme:"hub", mark:"↗", eyebrow:"ОБЩАЯ ПОДДЕРЖКА // TOOLGOOL" }
 };
+const ADMIN_UID = "Ry9R5dDIfFVkVDXHPoKNun6MZTi2";
 const appRoot = document.querySelector("#app");
 const params = new URLSearchParams(location.search);
 const requestedProduct = params.get("product")?.toLowerCase();
@@ -32,6 +33,19 @@ const setTheme = theme => { document.body.dataset.theme=theme; document.document
 const dateText = value => Number.isFinite(Number(value)) ? new Date(Number(value)).toLocaleString("ru-RU",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : "только что";
 const statusText = s => ({new:"Новая",in_progress:"В работе",answered:"Есть ответ",closed:"Закрыта"}[s]||"Новая");
 const statusClass = s => ({new:"new",in_progress:"working",answered:"answered",closed:"closed"}[s]||"new");
+function firebaseErrorText(error, flow="general") {
+  const code = error?.code || "";
+  if (code === "auth/invalid-credential" || code === "auth/wrong-password") return "Firebase не принял email или пароль. Проверь данные и убедись, что пользователь создан в Authentication → Users.";
+  if (code === "auth/user-not-found") return "Этот email ещё не зарегистрирован в Firebase Authentication → Users.";
+  if (code === "auth/invalid-email") return "Проверь формат email адреса.";
+  if (code === "auth/operation-not-allowed") return flow === "admin" ? "Включи Email/Password в Firebase Authentication → Sign-in method." : "Включи Anonymous в Firebase Authentication → Sign-in method.";
+  if (code === "auth/unauthorized-domain") return "Домен support.toolgool.site не разрешён. Добавь его в Authentication → Settings → Authorized domains.";
+  if (code === "auth/network-request-failed") return "Firebase не отвечает по сети. Проверь интернет и попробуй ещё раз.";
+  if (code === "auth/too-many-requests") return "Firebase временно ограничил вход после нескольких попыток. Попробуй позже.";
+  if (code === "auth/user-disabled") return "Этот аккаунт отключён в Firebase Authentication.";
+  if (code.includes("permission-denied") || code === "PERMISSION_DENIED") return "Firebase запретил доступ. Опубликуй актуальные database.rules.json.";
+  return code ? `Ошибка Firebase (${code}). Проверь настройки проекта и повтори попытку.` : "Не удалось связаться с Firebase. Проверь настройки проекта и интернет.";
+}
 
 function header(theme="hub", product=null) {
   const gdps=theme==="gdps";
@@ -127,7 +141,7 @@ async function submitTicket(event,product){
     form.reset(); setFormStatus("Обращение отправлено. Вернись сюда через «Мои обращения», чтобы увидеть ответ.","success",ticketRef.key);
   }catch(error){
     console.error("Ticket submit failed:",error);
-    const msg=error?.code==="auth/operation-not-allowed"?"Включи Anonymous Authentication в Firebase Authentication.":error?.code?.includes("permission-denied")||error?.code==="PERMISSION_DENIED"?"Firebase отклонил запись. Опубликуй актуальные правила из database.rules.json.":"Не получилось сохранить обращение. Проверь подключение и настройки Firebase.";
+    const msg=firebaseErrorText(error,"anonymous");
     setFormStatus(msg);
   }finally{button.disabled=false;button.classList.remove("loading");button.querySelector("span").textContent="Отправить обращение";}
 }
@@ -148,7 +162,7 @@ async function openMine(){
       const items=[];snapshot.forEach(child=>items.push({id:child.key,...child.val()}));items.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
       list.innerHTML=items.length?items.map(t=>`<a class="ticket-row" href="?ticket=${encodeURIComponent(t.id)}"><span class="ticket-row-mark">${t.productId==="gdps"?"✳":t.productId==="plugins"?"▦":"↗"}</span><span class="ticket-row-main"><small>${esc(t.productName)} · ${esc(t.topic)}</small><strong>${esc(t.title)}</strong><span>${dateText(t.createdAt)}</span></span><span class="status-pill ${statusClass(t.status)}">${statusText(t.status)}</span>${icons.arrow}</a>`).join(""):'<div class="empty-state">Пока заявок нет.<p>Отправленная заявка появится здесь.</p><a class="button-secondary" href="./">Выбрать проект</a></div>';
     },error=>{console.error("Ticket list failed:",error);const list=document.querySelector("#ticket-list");if(list)list.innerHTML='<div class="empty-state">Не удалось загрузить заявки. Проверь актуальные правила Firebase.</div>';});
-  }catch(error){console.error("Customer sign-in failed:",error);host.innerHTML='<div class="empty-state">Не удалось подключиться к Firebase. Проверь Anonymous Authentication.</div>';}
+  }catch(error){console.error("Customer sign-in failed:",error);host.innerHTML=`<div class="empty-state">${esc(firebaseErrorText(error,"anonymous"))}</div>`;}
 }
 
 function renderConversation(ticket,role){
@@ -202,15 +216,14 @@ async function sendReply(event){
 
 function renderAdminLogin(errorText=""){
   setTheme("hub");
-  appRoot.innerHTML=`${header()}<main class="admin-shell"><a class="back-link" href="./">${icons.back}<span>Центр поддержки</span></a><section class="admin-login-card"><span class="section-kicker">ЗАКРЫТАЯ ЗОНА</span><div class="admin-lock">⌑</div><h1>Вход для поддержки</h1><p>Войди в Firebase-аккаунт, UID которого добавлен в список supportAdmins.</p><form id="admin-login-form"><label class="field"><span>Email</span><input type="email" name="email" autocomplete="username" required placeholder="email"></label><label class="field"><span>Пароль</span><input type="password" name="password" autocomplete="current-password" required placeholder="Пароль Firebase"></label><div class="form-status" id="admin-error" ${errorText?"":"hidden"}>${esc(errorText)}</div><button class="submit-button" type="submit"><span>Войти в панель</span>${icons.arrow}</button></form><small class="admin-hint">Нужен включённый провайдер Email/Password в Firebase Authentication.</small></section></main>`;
+  appRoot.innerHTML=`${header()}<main class="admin-shell"><a class="back-link" href="./">${icons.back}<span>Центр поддержки</span></a><section class="admin-login-card"><span class="section-kicker">ЗАКРЫТАЯ ЗОНА</span><div class="admin-lock">⌑</div><h1>Вход для поддержки</h1><p>Войди в Firebase-аккаунт с UID владельца, закреплённым в правилах базы.</p><form id="admin-login-form"><label class="field"><span>Email</span><input type="email" name="email" autocomplete="username" required placeholder="email"></label><label class="field"><span>Пароль</span><input type="password" name="password" autocomplete="current-password" required placeholder="Пароль Firebase"></label><div class="form-status" id="admin-error" ${errorText?"":"hidden"}>${esc(errorText)}</div><button class="submit-button" type="submit"><span>Войти в панель</span>${icons.arrow}</button></form><small class="admin-hint">Нужен включённый провайдер Email/Password в Firebase Authentication.</small></section></main>`;
   document.querySelector("#admin-login-form").addEventListener("submit",async event=>{
     event.preventDefault();const form=event.currentTarget,button=form.querySelector("button"),box=document.querySelector("#admin-error");button.disabled=true;
     try{
       const credentials=await signInWithEmailAndPassword(auth,form.elements.email.value.trim(),form.elements.password.value);
-      const role=await get(ref(db,`supportAdmins/${credentials.user.uid}`));
-      if(role.val()!==true){await signOut(auth);throw new Error("Этот аккаунт пока не добавлен в supportAdmins. Добавь supportAdmins/UID = true в Realtime Database.");}
+      if(credentials.user.uid!==ADMIN_UID){await signOut(auth);throw new Error("Этот Firebase-аккаунт не совпадает с UID администратора.");}
       openAdminInbox();
-    }catch(error){console.error("Admin login failed:",error);box.textContent=error.message?.startsWith("Этот аккаунт")?error.message:error.code==="auth/operation-not-allowed"?"Включи Email/Password в Firebase Authentication → Sign-in method.":"Не удалось войти. Проверь email, пароль и Firebase.";box.hidden=false;}
+    }catch(error){console.error("Admin login failed:",error);box.textContent=error.message?.startsWith("Этот Firebase-аккаунт")?error.message:firebaseErrorText(error,"admin");box.hidden=false;}
     finally{button.disabled=false;}
   });
 }
@@ -220,10 +233,9 @@ async function openAdmin(){
   await authInitialPromise;
   const user=auth.currentUser;if(!user||user.isAnonymous){renderAdminLogin();return;}
   try{
-    const role=await get(ref(db,`supportAdmins/${user.uid}`));
-    if(role.val()!==true){await signOut(auth);renderAdminLogin("Этот аккаунт не добавлен в список администраторов.");return;}
+    if(user.uid!==ADMIN_UID){await signOut(auth);renderAdminLogin("Вошёл другой Firebase-аккаунт. Используй email, связанный с указанным UID администратора.");return;}
     const id=new URLSearchParams(location.search).get("ticket");if(id)await openConversation(id,"support");else openAdminInbox();
-  }catch(error){console.error("Admin role check failed:",error);renderAdminLogin("Не удалось проверить права. Проверь правила Firebase.");}
+  }catch(error){console.error("Admin role check failed:",error);renderAdminLogin(firebaseErrorText(error,"admin"));}
 }
 function openAdminInbox(){
   setTheme("hub");
