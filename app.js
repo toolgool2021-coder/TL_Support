@@ -1,12 +1,12 @@
 import { firebaseConfig } from "./firebase-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInAnonymously, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getDatabase, ref, push, set, get, update, query, orderByChild, equalTo, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
 const firebaseReady = Boolean(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.databaseURL && firebaseConfig.projectId && firebaseConfig.appId);
-let auth = null, db = null;
+let auth = null, db = null, authInitialPromise = Promise.resolve(null);
 if (firebaseReady) {
-  try { const app = initializeApp(firebaseConfig); auth = getAuth(app); db = getDatabase(app); }
+  try { const app = initializeApp(firebaseConfig); auth = getAuth(app); db = getDatabase(app); authInitialPromise = new Promise(resolve => { const unsubscribe = onAuthStateChanged(auth, user => { unsubscribe(); resolve(user); }); }); }
   catch (error) { console.error("Firebase initialization failed", error); }
 }
 
@@ -112,6 +112,7 @@ function setFormStatus(message,type="error",ticketId=""){
 }
 async function ensureCustomer(){
   if(!auth||!db)throw new Error("firebase-not-ready");
+  await authInitialPromise;
   if(auth.currentUser?.isAnonymous)return auth.currentUser;
   if(auth.currentUser)await signOut(auth);
   return (await signInAnonymously(auth)).user;
@@ -216,6 +217,7 @@ function renderAdminLogin(errorText=""){
 async function openAdmin(){
   setTheme("hub");
   if(!firebaseReady||!auth||!db){renderNotice("Firebase не подключён","Проверь firebase-config.js и настройки Firebase.");return;}
+  await authInitialPromise;
   const user=auth.currentUser;if(!user||user.isAnonymous){renderAdminLogin();return;}
   try{
     const role=await get(ref(db,`supportAdmins/${user.uid}`));
