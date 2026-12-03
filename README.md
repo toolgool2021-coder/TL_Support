@@ -18,9 +18,8 @@
 
 1. В Firebase Authentication включи Email/Password. Anonymous оставь включённым для посетителей.
 2. Создай аккаунт поддержки в Authentication → Users.
-3. Скопируй его UID.
-4. В Realtime Database → Data добавь supportAdmins → <твой UID> → true. Это назначает администратора панели.
-5. Опубликуй правила из database.rules.json. Посетители читают только свои заявки и сообщения; отвечать от имени поддержки и менять статусы может только UID из supportAdmins.
+3. Администраторский UID уже указан в database.rules.json. Создай/используй Email/Password аккаунт, которому принадлежит этот UID.
+4. Опубликуй обновлённые правила из database.rules.json. Только указанный UID сможет видеть все заявки, отвечать и менять статусы. Посетители видят только свои обращения.
 
 ## Firebase и GitHub Pages
 
