@@ -1,194 +1,245 @@
 import { firebaseConfig } from "./firebase-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getDatabase, ref, push, set, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import { getAuth, signInAnonymously, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getDatabase, ref, push, set, get, update, query, orderByChild, equalTo, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
-const products = [
-  {
-    id: "plugins", title: "TL Plugins", short: "PLUGINS", url: "https://plugin.toolgool.site/",
-    description: "Каталог и плагины exteraGram", accent: "#ff5148", tint: "rgba(255,81,72,.11)", icon: "▧",
-    topics: ["Не устанавливается", "Ошибка или вылет", "Не работает функция", "Вопрос по плагину", "Другое"],
-    detailLabel: "Название плагина", detailPlaceholder: "Например, TL Quick Reply"
-  },
-  {
-    id: "list", title: "TL List", short: "LIST", url: "https://tllist.toolgool.site/",
-    description: "Сайт TL List и его функции", accent: "#c6a2ff", tint: "rgba(198,162,255,.12)", icon: "☷",
-    topics: ["Не открывается сайт", "Ошибка на странице", "Не работает функция", "Предложение", "Другое"],
-    detailLabel: "Раздел сайта", detailPlaceholder: "В каком разделе возникла проблема?"
-  },
-  {
-    id: "answers", title: "TL Answers", short: "ANSWERS", url: "https://answers.toolgool.site/",
-    description: "Материалы и функции TL Answers", accent: "#8ab4ff", tint: "rgba(138,180,255,.12)", icon: "◫",
-    topics: ["Не получается войти", "Проблема с материалом", "Ошибка сайта", "Вопрос по функциям", "Другое"],
-    detailLabel: "Материал или раздел", detailPlaceholder: "Можно оставить пустым"
-  },
-  {
-    id: "other", title: "Другой проект TL", short: "OTHER", url: "",
-    description: "Помощь по другим сайтам и проектам", accent: "#85d6b0", tint: "rgba(133,214,176,.11)", icon: "⌘",
-    topics: ["Ошибка или сбой", "Вопрос по проекту", "Предложение", "Другое"],
-    detailLabel: "Название проекта", detailPlaceholder: "Какой проект?"
-  }
-];
+const firebaseReady = Boolean(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.databaseURL && firebaseConfig.projectId && firebaseConfig.appId);
+let auth = null, db = null;
+if (firebaseReady) {
+  try { const app = initializeApp(firebaseConfig); auth = getAuth(app); db = getDatabase(app); }
+  catch (error) { console.error("Firebase initialization failed", error); }
+}
 
+const products = {
+  plugins: { id:"plugins", title:"TL Plugins", code:"TL / PLUGINS", description:"Каталог и плагины для exteraGram", url:"https://plugin.toolgool.site/", accent:"#ff453a", topics:["Плагин не устанавливается","Ошибка или вылет","Не работает функция","Вопрос по плагину","Другое"], detailLabel:"Название плагина", detailPlaceholder:"Например, TL Quick Reply", theme:"plugins", mark:"▦", eyebrow:"PLUGIN SUPPORT // TOOLGOOL" },
+  gdps: { id:"gdps", title:"TL GDPS", code:"TL / GDPS", description:"Приватный сервер Geometry Dash", url:"https://tlgdps.duckdns.org/", accent:"#b3ff54", topics:["Не получается подключиться","Проблема с установкой","Ошибка в игре","Вопрос по серверу","Предложение","Другое"], detailLabel:"Устройство и версия игры", detailPlaceholder:"Например, Android 14, Geometry Dash 2.2", theme:"gdps", mark:"✳", eyebrow:"PLAYER SUPPORT // TL GDPS" },
+  other: { id:"other", title:"Другие проекты", code:"TL / SUPPORT", description:"Общий вопрос или помощь по другому проекту Toolgool", url:"", accent:"#c65b38", topics:["Ошибка или сбой","Вопрос по проекту","Идея или предложение","Другое"], detailLabel:"Какой проект?", detailPlaceholder:"Напиши название проекта", theme:"hub", mark:"↗", eyebrow:"ОБЩАЯ ПОДДЕРЖКА // TOOLGOOL" }
+};
 const appRoot = document.querySelector("#app");
 const params = new URLSearchParams(location.search);
 const requestedProduct = params.get("product")?.toLowerCase();
-const selectedProduct = products.find(item => item.id === requestedProduct);
+const requestedTicket = params.get("ticket");
+const isAdmin = params.get("admin") === "1";
 const icons = {
-  arrow: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4l6 6-6 6"/></svg>',
-  external: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 12 4M6 4h6v6"/></svg>',
-  back: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4m6 6-6-6 6-6"/></svg>'
+  arrow:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4l6 6-6 6"/></svg>',
+  external:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 12 4M6 4h6v6"/></svg>',
+  back:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4m6 6-6-6 6-6"/></svg>',
+  inbox:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 14h4l2 2h4l2-2h4"/></svg>'
 };
-const esc = value => String(value).replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[char]);
-const configReady = Boolean(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.databaseURL && firebaseConfig.projectId && firebaseConfig.appId);
-let database;
-let auth;
-if (configReady) {
-  try {
-    const firebaseApp = initializeApp(firebaseConfig);
-    auth = getAuth(firebaseApp);
-    database = getDatabase(firebaseApp);
-  } catch (error) {
-    console.error("Firebase initialization failed:", error);
-  }
+let messagesOff=null, liveOff=null, currentTicket=null, currentRole="customer";
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const setTheme = theme => { document.body.dataset.theme=theme; document.documentElement.style.setProperty("--route-accent",theme==="gdps"?"#b3ff54":theme==="plugins"?"#ff453a":"#c65b38"); };
+const dateText = value => Number.isFinite(Number(value)) ? new Date(Number(value)).toLocaleString("ru-RU",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : "только что";
+const statusText = s => ({new:"Новая",in_progress:"В работе",answered:"Есть ответ",closed:"Закрыта"}[s]||"Новая");
+const statusClass = s => ({new:"new",in_progress:"working",answered:"answered",closed:"closed"}[s]||"new");
+
+function header(theme="hub", product=null) {
+  const gdps=theme==="gdps";
+  const brand=gdps
+    ? '<span class="gdps-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>TL<span class="brand-faded"> / </span>GDPS</span><small>SUPPORT</small>'
+    : theme==="plugins"
+      ? '<span class="plugin-logo-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>TL<span class="brand-dot">.</span> PLUGINS <small>SUPPORT</small></span>'
+      : '<span class="hub-mark" aria-hidden="true">T<span>L</span></span><span>TOOLGOOL <small>SUPPORT STUDIO</small></span>';
+  const cls=gdps?"site-header gdps-header":theme==="plugins"?"topbar plugin-topbar":"topbar hub-topbar";
+  return `<header class="${cls}"><a class="brand" href="./" aria-label="Центр поддержки">${brand}</a><nav class="header-actions" aria-label="Навигация">${product?.url?`<a class="site-link" href="${product.url}" target="_blank" rel="noopener noreferrer"><span>Открыть проект</span>${icons.external}</a>`:""}<a class="inbox-link" href="?requests=1">${icons.inbox}<span>Мои обращения</span></a></nav></header>`;
 }
 
-function renderHome() {
-  appRoot.innerHTML = `
-    <section class="hero home-hero">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="eyebrow-line"></span> ОФИЦИАЛЬНАЯ ПОДДЕРЖКА TOOLGOOL</div>
-        <h1>Чем помочь<span class="title-dot">?</span></h1>
-        <p>Выбери проект, с которым нужна помощь. Мы направим обращение в нужную категорию.</p>
+function renderHome(){
+  setTheme("hub");
+  appRoot.innerHTML=`
+  ${header()}
+  <main class="hub-shell">
+    <section class="hub-hero">
+      <div class="hero-copy"><div class="hub-kicker"><span class="kicker-line"></span> TL SUPPORT STUDIO <span class="kicker-index">01 / 03</span></div>
+        <h1>Давай<br><em>разберёмся.</em></h1>
+        <p>Выбери, с каким проектом нужна помощь. Мы откроем отдельную страницу поддержки в стиле самого проекта.</p>
+        <a class="scroll-cue" href="#choose"><span class="scroll-cue-line"></span> ВЫБРАТЬ НАПРАВЛЕНИЕ</a>
       </div>
-      <div class="hero-mark" aria-hidden="true"><span>TL</span><i></i></div>
+      <div class="hub-art" aria-hidden="true"><div class="art-orbit orbit-a"></div><div class="art-orbit orbit-b"></div><div class="art-ring"><span>TL</span><i class="ring-spark spark-a">✳</i><i class="ring-spark spark-b">+</i></div><div class="art-caption caption-a">SUPPORT / 2026</div><div class="art-caption caption-b">НАЙДЁМ РЕШЕНИЕ</div><div class="art-index">001<span>—</span>003</div></div>
     </section>
-    <section class="product-section" aria-labelledby="product-title">
-      <div class="section-heading"><div><span class="section-kicker">НАЧАТЬ</span><h2 id="product-title">Выбери продукт</h2></div><span class="section-meta">${products.length} НАПРАВЛЕНИЯ</span></div>
-      <div class="product-grid">
-        ${products.map((product, index) => `
-          <a class="product-card" style="--accent:${product.accent};--tint:${product.tint};--index:${index}" href="?product=${encodeURIComponent(product.id)}">
-            <div class="product-top"><span class="product-icon" aria-hidden="true">${product.icon}</span><span class="product-code">${product.short}</span></div>
-            <div class="product-copy"><h3>${product.title}</h3><p>${product.description}</p></div>
-            <span class="card-arrow">${icons.arrow}</span>
-          </a>`).join("")}
+    <section class="choose-section" id="choose"><div class="section-head"><div><span class="section-kicker">НАПРАВЛЕНИЯ</span><h2>С чего начнём?</h2></div><span class="section-side-note">ВЫБЕРИ ПРОЕКТ <b>↘</b></span></div>
+      <div class="hub-cards">
+        <a class="hub-card card-plugins" href="?product=plugins"><span class="card-index">01 / PLUGINS</span><span class="hub-card-symbol plugin-symbol" aria-hidden="true"><i></i><i></i><i></i></span><span class="hub-card-title">TL Plugins<span class="card-dot">.</span></span><span class="hub-card-desc">Каталог и плагины exteraGram</span><span class="hub-card-arrow">${icons.arrow}</span></a>
+        <a class="hub-card card-gdps" href="?product=gdps"><span class="card-index">02 / PLAYER WORLD</span><span class="hub-card-symbol gdps-symbol-card" aria-hidden="true">✳</span><span class="hub-card-title">TL GDPS</span><span class="hub-card-desc">Сервер Geometry Dash и игровые вопросы</span><span class="hub-card-arrow">${icons.arrow}</span></a>
+        <a class="hub-card card-other" href="?product=other"><span class="card-index">03 / EVERYTHING ELSE</span><span class="hub-card-symbol other-symbol" aria-hidden="true">↗</span><span class="hub-card-title">Другие проекты</span><span class="hub-card-desc">Общий вопрос по другим проектам</span><span class="hub-card-arrow">${icons.arrow}</span></a>
       </div>
     </section>
-    <section class="help-note">
-      <span class="note-icon" aria-hidden="true">i</span>
-      <div><strong>Перед отправкой</strong><p>Опиши, что произошло, и укажи шаги, после которых появилась проблема. Не отправляй пароли, коды подтверждения и другие секретные данные.</p></div>
-    </section>`;
+    <section class="hub-note"><span class="note-number">i</span><p>Опиши, что именно произошло и какие шаги привели к проблеме. Не отправляй пароли и коды входа.</p><span class="note-tail">TL / HELP DESK</span></section>
+    <footer class="hub-footer"><span>TL SUPPORT STUDIO</span><span>СОЗДАНО TOOLGOOL <b>✳</b></span><a href="?admin=1">ВХОД ДЛЯ ПОДДЕРЖКИ ${icons.arrow}</a></footer>
+  </main>`;
 }
 
-function renderForm(product) {
-  appRoot.style.setProperty("--accent", product.accent);
-  appRoot.style.setProperty("--accent-tint", product.tint);
-  appRoot.innerHTML = `
-    <a class="back-link" href="./">${icons.back} <span>Все проекты</span></a>
-    <section class="hero support-hero">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="eyebrow-line"></span> ЦЕНТР ПОДДЕРЖКИ <span class="hero-version">${product.short}</span></div>
-        <h1>${esc(product.title)}<span class="title-dot">.</span></h1>
-        <p>${esc(product.description)}. Расскажи, что случилось, и мы разберёмся.</p>
-      </div>
-      <a class="product-visit" href="${product.url || "./"}" ${product.url ? 'target="_blank" rel="noopener noreferrer"' : ""}>
-        <span>ОТКРЫТЬ ПРОЕКТ</span>${icons.external}
-      </a>
+function renderForm(product){
+  setTheme(product.theme);
+  const gdps=product.id==="gdps", plugin=product.id==="plugins";
+  appRoot.innerHTML=`
+  ${header(product.theme,product)}
+  <main class="support-shell ${plugin?"plugin-shell":""} ${gdps?"gdps-shell":"hub-shell"}">
+    <a class="back-link" href="./">${icons.back}<span>Все направления</span></a>
+    <section class="support-hero"><div class="support-hero-copy"><div class="support-eyebrow"><span class="live-dot"></span>${esc(product.eyebrow)} <span class="hero-id">/ 001</span></div>
+      <h1>${plugin?'<span class="plugin-word">Plugin</span><span class="plugin-dot">.</span>':gdps?'ТВОЙ МИР.<br><span class="gdps-title-accent">ТВОЯ ПОДДЕРЖКА.</span>':'Общий<br><em>вопрос.</em>'}</h1>
+      <p>${esc(product.description)}. Опиши ситуацию, и обращение появится в системе поддержки.</p>
+    </div>
+    <div class="support-hero-art" aria-hidden="true">${gdps?'<div class="gdps-support-orbit gdps-orbit-a"></div><div class="gdps-support-orbit gdps-orbit-b"></div><div class="gdps-support-cube"><span>TL</span><i></i></div><div class="gdps-mini-tag">PLAYER / 001</div>':plugin?'<div class="plugin-assembly"><span class="assembly-orbit"></span><span class="assembly-chip">TL</span><span class="assembly-gear gear-a">✳</span><span class="assembly-gear gear-b">✳</span><span class="assembly-scan"></span><strong>HELP</strong></div>':'<div class="general-stamp"><span>TL</span><i>SUPPORT</i><b>✳</b></div><span class="general-art-label">ONE PLACE / ALL PROJECTS</span>'}</div>
     </section>
-    <div class="support-layout">
-      <form class="ticket-form" id="ticket-form" novalidate>
-        <div class="form-heading"><div><span class="section-kicker">НОВОЕ ОБРАЩЕНИЕ</span><h2>Расскажи подробнее</h2></div><span class="required-note"><b>*</b> обязательные поля</span></div>
+    <div class="form-layout">
+      <form class="ticket-form" id="ticket-form">
+        <div class="form-title-row"><div><span class="section-kicker">${product.id==="other"?"ОБЩЕЕ ОБРАЩЕНИЕ":"НОВОЕ ОБРАЩЕНИЕ"}</span><h2>Расскажи, что случилось</h2></div><small><b>*</b> обязательно</small></div>
         <input type="hidden" name="productId" value="${product.id}">
-        <label class="field"><span>Тема обращения <b>*</b></span><select name="topic" required><option value="">Выбери категорию</option>${product.topics.map(topic => `<option value="${esc(topic)}">${esc(topic)}</option>`).join("")}</select></label>
-        <label class="field"><span>${esc(product.detailLabel)}</span><input name="productDetail" maxlength="100" placeholder="${esc(product.detailPlaceholder)}"></label>
-        <label class="field"><span>Коротко опиши проблему <b>*</b></span><input name="title" required minlength="5" maxlength="100" placeholder="Например: после обновления не открывается меню"></label>
-        <label class="field"><span>Подробности <b>*</b></span><textarea name="description" required minlength="15" maxlength="3000" rows="6" placeholder="Что ты делал перед ошибкой? Что появилось на экране? Если есть текст ошибки, скопируй его сюда."></textarea><small class="field-hint">Не добавляй пароли, коды входа и личные данные.</small></label>
-        <div class="field-pair">
-          <label class="field"><span>Как к тебе обращаться</span><input name="name" maxlength="60" autocomplete="name" placeholder="Имя или ник"></label>
-          <label class="field"><span>Контакт для ответа</span><input name="contact" maxlength="120" autocomplete="email" placeholder="@username или email"></label>
-        </div>
+        ${product.id==="other"?`<label class="field"><span>${esc(product.detailLabel)} <b>*</b></span><input name="productDetail" required maxlength="100" placeholder="${esc(product.detailPlaceholder)}"></label>`:`<label class="field"><span>${esc(product.detailLabel)}</span><input name="productDetail" maxlength="100" placeholder="${esc(product.detailPlaceholder)}"></label>`}
+        <label class="field"><span>Категория <b>*</b></span><select name="topic" required><option value="">Выбери тему</option>${product.topics.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}</select></label>
+        <label class="field"><span>Короткий заголовок <b>*</b></span><input name="title" required minlength="5" maxlength="100" placeholder="${gdps?"Например: не подключается сервер":"Например: после обновления не открывается меню"}"></label>
+        <label class="field"><span>Подробности <b>*</b></span><textarea name="description" required minlength="15" maxlength="3000" rows="6" placeholder="Что ты делал? Что ожидал увидеть? Что произошло на самом деле?"></textarea><small class="field-hint">Не отправляй пароли, коды подтверждения и личные данные.</small></label>
+        <div class="field-pair"><label class="field"><span>Имя или ник</span><input name="name" maxlength="60" autocomplete="nickname" placeholder="Как к тебе обращаться"></label><label class="field"><span>Контакт (по желанию)</span><input name="contact" maxlength="120" placeholder="@username или email"></label></div>
         <label class="consent"><input type="checkbox" name="consent" required><span>Согласен отправить это сообщение владельцу проекта для ответа на обращение. <b>*</b></span></label>
         <div id="form-status" class="form-status" role="status" aria-live="polite" hidden></div>
         <button class="submit-button" type="submit"><span>Отправить обращение</span>${icons.arrow}</button>
-        <p class="form-footnote">Обращению будет присвоен номер. Сохрани его после отправки.</p>
+        <p class="form-footnote">Ответы появятся в «Моих обращениях» на этом устройстве.</p>
       </form>
-      <aside class="support-aside">
-        <div class="aside-card aside-product">
-          <span class="aside-label">ОБРАЩЕНИЕ ПО ПРОЕКТУ</span>
-          <div class="aside-product-name"><span class="aside-icon">${product.icon}</span><div><strong>${esc(product.title)}</strong><small>${esc(product.description)}</small></div></div>
-          <a href="${product.url || "./"}" ${product.url ? 'target="_blank" rel="noopener noreferrer"' : ""}>Перейти к проекту ${icons.external}</a>
-        </div>
-        <div class="aside-card response-card"><span class="response-light"></span><div><strong>Что будет дальше?</strong><p>Обращение сохранится в системе поддержки. Укажи удобный контакт, если хочешь получить ответ лично.</p></div></div>
-        <div class="privacy-note"><span aria-hidden="true">◇</span><p>Отправляй только информацию, нужную для решения проблемы. Секретные данные сюда писать не нужно.</p></div>
-      </aside>
-    </div>`;
-  document.querySelector("#ticket-form").addEventListener("submit", event => submitTicket(event, product));
+      <aside class="support-side"><div class="side-project-card"><span class="side-card-kicker">ВЫБРАННЫЙ ПРОЕКТ</span><div class="side-project-mark">${product.mark}</div><strong>${esc(product.title)}</strong><p>${esc(product.description)}</p>${product.url?`<a href="${product.url}" target="_blank" rel="noopener noreferrer">Открыть проект ${icons.external}</a>`:""}</div>
+        <div class="side-answer-card"><span class="answer-pulse"></span><div><strong>Диалог не потеряется</strong><p>Открой заявку в «Моих обращениях», чтобы прочитать ответ или продолжить переписку.</p></div></div><div class="side-privacy">TL SUPPORT <span>•</span> НЕ ОТПРАВЛЯЙ СЕКРЕТЫ</div></aside>
+    </div>
+    <footer class="route-footer"><span>${esc(product.code)}</span><a href="?requests=1">МОИ ОБРАЩЕНИЯ ${icons.arrow}</a><a href="?admin=1">ВХОД ДЛЯ ПОДДЕРЖКИ</a></footer>
+  </main>`;
+  document.querySelector("#ticket-form").addEventListener("submit",event=>submitTicket(event,product));
 }
 
-function showStatus(message, type = "error") {
-  const status = document.querySelector("#form-status");
-  status.className = `form-status ${type}`;
-  status.textContent = message;
-  status.hidden = false;
-  status.scrollIntoView({ behavior: "smooth", block: "nearest" });
+function setFormStatus(message,type="error",ticketId=""){
+  const box=document.querySelector("#form-status"); if(!box)return;
+  box.className=`form-status ${type}`;
+  box.innerHTML=esc(message)+(ticketId?`<a class="ticket-open-link" href="?ticket=${encodeURIComponent(ticketId)}">Открыть заявку ${icons.arrow}</a><span class="ticket-code">НОМЕР: ${esc(ticketId)}</span>`:"");
+  box.hidden=false; box.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+async function ensureCustomer(){
+  if(!auth||!db)throw new Error("firebase-not-ready");
+  if(auth.currentUser?.isAnonymous)return auth.currentUser;
+  if(auth.currentUser)await signOut(auth);
+  return (await signInAnonymously(auth)).user;
+}
+async function submitTicket(event,product){
+  event.preventDefault(); const form=event.currentTarget; if(!form.reportValidity())return;
+  const button=form.querySelector(".submit-button"), data=new FormData(form);
+  button.disabled=true; button.classList.add("loading"); button.querySelector("span").textContent="Сохраняю обращение…";
+  try{
+    const user=await ensureCustomer(), ticketRef=push(ref(db,"supportTickets"));
+    await set(ticketRef,{ownerUid:user.uid,productId:product.id,productName:product.title,productDetail:String(data.get("productDetail")||"").trim(),topic:String(data.get("topic")||""),title:String(data.get("title")||"").trim(),description:String(data.get("description")||"").trim(),name:String(data.get("name")||"").trim(),contact:String(data.get("contact")||"").trim(),pageUrl:location.href.slice(0,500),userAgent:navigator.userAgent.slice(0,300),status:"new",createdAt:serverTimestamp()});
+    form.reset(); setFormStatus("Обращение отправлено. Вернись сюда через «Мои обращения», чтобы увидеть ответ.","success",ticketRef.key);
+  }catch(error){
+    console.error("Ticket submit failed:",error);
+    const msg=error?.code==="auth/operation-not-allowed"?"Включи Anonymous Authentication в Firebase Authentication.":error?.code?.includes("permission-denied")||error?.code==="PERMISSION_DENIED"?"Firebase отклонил запись. Опубликуй актуальные правила из database.rules.json.":"Не получилось сохранить обращение. Проверь подключение и настройки Firebase.";
+    setFormStatus(msg);
+  }finally{button.disabled=false;button.classList.remove("loading");button.querySelector("span").textContent="Отправить обращение";}
 }
 
-async function submitTicket(event, product) {
-  event.preventDefault();
-  const form = event.currentTarget;
-  if (!form.reportValidity()) return;
-  const submitButton = form.querySelector(".submit-button");
-  const formData = new FormData(form);
-  const payload = {
-    productId: product.id,
-    productName: product.title,
-    topic: String(formData.get("topic") || ""),
-    productDetail: String(formData.get("productDetail") || "").trim(),
-    title: String(formData.get("title") || "").trim(),
-    description: String(formData.get("description") || "").trim(),
-    name: String(formData.get("name") || "").trim(),
-    contact: String(formData.get("contact") || "").trim(),
-    pageUrl: location.href.slice(0, 500),
-    userAgent: navigator.userAgent.slice(0, 300),
-    status: "new",
-    createdAt: serverTimestamp()
-  };
-  if (!configReady || !database || !auth) {
-    showStatus("Firebase ещё не подключён. Заполни firebase-config.js, включи Anonymous Authentication и Realtime Database, затем повтори отправку.");
-    return;
+function renderNotice(title,text,back="?requests=1"){
+  setTheme("hub"); appRoot.innerHTML=`${header()}<main class="notice-shell"><a class="back-link" href="${back}">${icons.back}<span>Назад</span></a><div class="notice-panel"><span class="section-kicker">TL SUPPORT / STATUS</span><h1>${esc(title)}</h1><p>${esc(text)}</p></div></main>`;
+}
+function renderMineLoading(){
+  setTheme("hub"); appRoot.innerHTML=`${header()}<main class="workspace-shell"><a class="back-link" href="./">${icons.back}<span>В центр поддержки</span></a><section class="workspace-heading"><span class="section-kicker">ЛИЧНЫЙ РАЗДЕЛ</span><h1>Мои обращения<span>.</span></h1><p>Здесь появятся заявки и ответы поддержки.</p></section><div id="ticket-list" class="ticket-list"><div class="loading-row"><span class="boot-spinner"></span> Подключаюсь к Firebase…</div></div></main>`;
+}
+async function openMine(){
+  renderMineLoading(); const host=document.querySelector("#ticket-list");
+  if(!firebaseReady||!db||!auth){host.innerHTML='<div class="empty-state">Firebase пока не подключён.</div>';return;}
+  try{
+    const user=await ensureCustomer(), q=query(ref(db,"supportTickets"),orderByChild("ownerUid"),equalTo(user.uid));
+    liveOff?.(); liveOff=onValue(q,snapshot=>{
+      const list=document.querySelector("#ticket-list");if(!list)return;
+      const items=[];snapshot.forEach(child=>items.push({id:child.key,...child.val()}));items.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
+      list.innerHTML=items.length?items.map(t=>`<a class="ticket-row" href="?ticket=${encodeURIComponent(t.id)}"><span class="ticket-row-mark">${t.productId==="gdps"?"✳":t.productId==="plugins"?"▦":"↗"}</span><span class="ticket-row-main"><small>${esc(t.productName)} · ${esc(t.topic)}</small><strong>${esc(t.title)}</strong><span>${dateText(t.createdAt)}</span></span><span class="status-pill ${statusClass(t.status)}">${statusText(t.status)}</span>${icons.arrow}</a>`).join(""):'<div class="empty-state">Пока заявок нет.<p>Отправленная заявка появится здесь.</p><a class="button-secondary" href="./">Выбрать проект</a></div>';
+    },error=>{console.error("Ticket list failed:",error);const list=document.querySelector("#ticket-list");if(list)list.innerHTML='<div class="empty-state">Не удалось загрузить заявки. Проверь актуальные правила Firebase.</div>';});
+  }catch(error){console.error("Customer sign-in failed:",error);host.innerHTML='<div class="empty-state">Не удалось подключиться к Firebase. Проверь Anonymous Authentication.</div>';}
+}
+
+function renderConversation(ticket,role){
+  currentTicket=ticket; currentRole=role;
+  const theme=products[ticket.productId]?.theme||"hub"; setTheme(theme);
+  const back=role==="support"?"?admin=1":"?requests=1";
+  appRoot.innerHTML=`${header(theme,products[ticket.productId]||null)}<main class="conversation-shell"><a class="back-link" href="${back}">${icons.back}<span>${role==="support"?"Входящие заявки":"Мои обращения"}</span></a>
+    <section class="conversation-heading"><div><span class="section-kicker">${esc(ticket.productName)} / ${esc(ticket.topic)}</span><h1>${esc(ticket.title)}</h1><p>Заявка ${esc(ticket.id)} <span>·</span> ${dateText(ticket.createdAt)}</p></div><span class="status-pill ${statusClass(ticket.status)}" id="conversation-status">${statusText(ticket.status)}</span></section>
+    <div class="conversation-layout"><section class="thread-card"><div class="original-message"><div class="message-author"><span class="message-avatar customer-avatar">${esc((ticket.name||"Г")[0].toUpperCase())}</span><span><b>${esc(ticket.name||"Автор обращения")}</b><small>Исходное сообщение · ${dateText(ticket.createdAt)}</small></span></div><p>${esc(ticket.description)}</p>${ticket.productDetail?`<small class="thread-detail">${esc(ticket.productDetail)}</small>`:""}</div>
+      <div class="thread-divider"><span>ПЕРЕПИСКА</span><i></i></div><div class="messages" id="messages"><div class="loading-row"><span class="boot-spinner"></span> Загружаю ответы…</div></div>
+      ${ticket.status==="closed"&&role==="customer"?'<div class="closed-note">Обращение закрыто. Если вопрос остался, создай новую заявку.</div>':'<form class="reply-form" id="reply-form"><label for="reply-text">'+(role==="support"?"Твой ответ":"Ответить поддержке")+'</label><textarea id="reply-text" name="text" required minlength="2" maxlength="3000" rows="3" placeholder="Напиши сообщение…"></textarea><div class="reply-bottom"><small>Не отправляй пароли и коды.</small><button class="submit-button" type="submit"><span>Отправить ответ</span>'+icons.arrow+'</button></div></form>'}</section>
+      <aside class="conversation-aside"><div class="conversation-project"><span class="section-kicker">ПРОЕКТ</span><strong>${esc(ticket.productName)}</strong><span>${esc(ticket.productDetail||ticket.productName)}</span></div>
+      ${role==="support"?'<label class="field status-control"><span>Статус заявки</span><select id="status-select"><option value="new">Новая</option><option value="in_progress">В работе</option><option value="answered">Есть ответ</option><option value="closed">Закрыта</option></select></label>':'<div class="reply-note"><span class="answer-pulse"></span><p>Новые ответы появятся здесь автоматически, пока открыта эта страница.</p></div>'}
+      ${ticket.contact?`<div class="contact-card"><span class="section-kicker">КОНТАКТ ИЗ ЗАЯВКИ</span><p>${esc(ticket.contact)}</p></div>`:""}</aside></div></main>`;
+  messagesOff?.();
+  messagesOff=onValue(ref(db,`supportTickets/${ticket.id}/messages`),snapshot=>{
+    const host=document.querySelector("#messages");if(!host)return;const items=[];snapshot.forEach(child=>items.push({id:child.key,...child.val()}));items.sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0));
+    host.innerHTML=items.length?items.map(m=>`<article class="message-bubble ${m.senderRole==="support"?"from-support":"from-customer"}"><div class="message-author"><span class="message-avatar ${m.senderRole==="support"?"support-avatar":"customer-avatar"}">${m.senderRole==="support"?"TL":esc((ticket.name||"Г")[0].toUpperCase())}</span><span><b>${m.senderRole==="support"?"Поддержка":esc(ticket.name||"Ты")}</b><small>${dateText(m.createdAt)}</small></span></div><p>${esc(m.text)}</p></article>`).join(""):'<div class="empty-thread">Пока нет ответов. Напиши сообщение ниже, если нужно дополнить обращение.</div>';
+  },error=>{console.error("Message listener failed:",error);const host=document.querySelector("#messages");if(host)host.innerHTML='<div class="empty-thread">Нет доступа к переписке этой заявки.</div>';});
+  document.querySelector("#reply-form")?.addEventListener("submit",sendReply);
+  const statusSelect=document.querySelector("#status-select");
+  if(statusSelect){statusSelect.value=ticket.status||"new";statusSelect.addEventListener("change",async()=>{
+    try{await update(ref(db,`supportTickets/${ticket.id}`),{status:statusSelect.value});const badge=document.querySelector("#conversation-status");if(badge){badge.className=`status-pill ${statusClass(statusSelect.value)}`;badge.textContent=statusText(statusSelect.value);}}
+    catch(error){console.error("Status update failed:",error);alert("Не удалось изменить статус. Проверь права администратора в Firebase.");statusSelect.value=ticket.status||"new";}
+  });}
+}
+async function openConversation(id,role="customer"){
+  setTheme("hub");appRoot.innerHTML=`${header()}<main class="workspace-shell"><div class="loading-row"><span class="boot-spinner"></span> Открываю обращение…</div></main>`;
+  try{
+    if(role==="customer")await ensureCustomer();
+    const snapshot=await get(ref(db,`supportTickets/${id}`));
+    if(!snapshot.exists()){renderNotice("Заявка не найдена","Проверь номер обращения. Заявка доступна в том же браузере, где её создали.",role==="support"?"?admin=1":"?requests=1");return;}
+    renderConversation({id,...snapshot.val()},role);
+  }catch(error){
+    console.error("Could not open ticket:",error);
+    renderNotice(role==="support"?"Нет доступа к заявке":"Не удалось открыть заявку",role==="support"?"Войди в аккаунт поддержки и проверь UID в supportAdmins.":"Заявка доступна только в браузере, где была создана. Проверь, не очищал ли ты данные сайта.",role==="support"?"?admin=1":"?requests=1");
   }
-  submitButton.disabled = true;
-  submitButton.classList.add("is-loading");
-  submitButton.querySelector("span").textContent = "Отправляем…";
-  try {
-    const credential = await signInAnonymously(auth);
-    payload.ownerUid = credential.user.uid;
-    const ticketRef = push(ref(database, "supportTickets"));
-    await set(ticketRef, payload);
-    const ticketCode = ticketRef.key;
-    const status = document.querySelector("#form-status");
-    status.className = "form-status success";
-    status.innerHTML = `Обращение отправлено. Номер: <strong>${esc(ticketCode)}</strong>. Сохрани его, чтобы сослаться на заявку.`;
-    status.hidden = false;
-    status.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    form.reset();
-  } catch (error) {
-    console.error("Ticket submission failed:", error);
-    const message = error?.code === "auth/operation-not-allowed"
-      ? "В Firebase не включён Anonymous Authentication. Включи его в Authentication → Sign-in method."
-      : "Не получилось отправить обращение. Проверь подключение Firebase и правила Realtime Database.";
-    showStatus(message);
-  } finally {
-    submitButton.disabled = false;
-    submitButton.classList.remove("is-loading");
-    submitButton.querySelector("span").textContent = "Отправить обращение";
-  }
+}
+async function sendReply(event){
+  event.preventDefault();const form=event.currentTarget;if(!form.reportValidity()||!currentTicket)return;
+  const input=form.elements.text,text=input.value.trim();if(text.length<2)return;const button=form.querySelector("button");button.disabled=true;
+  try{
+    const user=auth.currentUser,messageRef=push(ref(db,`supportTickets/${currentTicket.id}/messages`));
+    await set(messageRef,{senderUid:user.uid,senderRole:currentRole,text,createdAt:serverTimestamp()});
+    input.value="";
+    if(currentRole==="support")await update(ref(db,`supportTickets/${currentTicket.id}`),{status:"answered"});
+    else if(currentTicket.status==="answered"||currentTicket.status==="closed")await update(ref(db,`supportTickets/${currentTicket.id}`),{status:"new"});
+  }catch(error){console.error("Reply failed:",error);alert("Не удалось отправить ответ. Проверь правила Realtime Database.");}
+  finally{button.disabled=false;}
 }
 
-if (selectedProduct) {
-  renderForm(selectedProduct);
-} else if (requestedProduct) {
-  appRoot.innerHTML = `<section class="not-found"><span class="section-kicker">ПРОЕКТ НЕ НАЙДЕН</span><h1>Не нашли такой раздел<span class="title-dot">.</span></h1><p>Проверь ссылку или выбери проект на главной.</p><a class="button-secondary" href="./">Показать проекты ${icons.arrow}</a></section>`;
-} else {
-  renderHome();
+function renderAdminLogin(errorText=""){
+  setTheme("hub");
+  appRoot.innerHTML=`${header()}<main class="admin-shell"><a class="back-link" href="./">${icons.back}<span>Центр поддержки</span></a><section class="admin-login-card"><span class="section-kicker">ЗАКРЫТАЯ ЗОНА</span><div class="admin-lock">⌑</div><h1>Вход для поддержки</h1><p>Войди в Firebase-аккаунт, UID которого добавлен в список supportAdmins.</p><form id="admin-login-form"><label class="field"><span>Email</span><input type="email" name="email" autocomplete="username" required placeholder="email"></label><label class="field"><span>Пароль</span><input type="password" name="password" autocomplete="current-password" required placeholder="Пароль Firebase"></label><div class="form-status" id="admin-error" ${errorText?"":"hidden"}>${esc(errorText)}</div><button class="submit-button" type="submit"><span>Войти в панель</span>${icons.arrow}</button></form><small class="admin-hint">Нужен включённый провайдер Email/Password в Firebase Authentication.</small></section></main>`;
+  document.querySelector("#admin-login-form").addEventListener("submit",async event=>{
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector("button"),box=document.querySelector("#admin-error");button.disabled=true;
+    try{
+      const credentials=await signInWithEmailAndPassword(auth,form.elements.email.value.trim(),form.elements.password.value);
+      const role=await get(ref(db,`supportAdmins/${credentials.user.uid}`));
+      if(role.val()!==true){await signOut(auth);throw new Error("Этот аккаунт пока не добавлен в supportAdmins. Добавь supportAdmins/UID = true в Realtime Database.");}
+      openAdminInbox();
+    }catch(error){console.error("Admin login failed:",error);box.textContent=error.message?.startsWith("Этот аккаунт")?error.message:error.code==="auth/operation-not-allowed"?"Включи Email/Password в Firebase Authentication → Sign-in method.":"Не удалось войти. Проверь email, пароль и Firebase.";box.hidden=false;}
+    finally{button.disabled=false;}
+  });
 }
+async function openAdmin(){
+  setTheme("hub");
+  if(!firebaseReady||!auth||!db){renderNotice("Firebase не подключён","Проверь firebase-config.js и настройки Firebase.");return;}
+  const user=auth.currentUser;if(!user||user.isAnonymous){renderAdminLogin();return;}
+  try{
+    const role=await get(ref(db,`supportAdmins/${user.uid}`));
+    if(role.val()!==true){await signOut(auth);renderAdminLogin("Этот аккаунт не добавлен в список администраторов.");return;}
+    const id=new URLSearchParams(location.search).get("ticket");if(id)await openConversation(id,"support");else openAdminInbox();
+  }catch(error){console.error("Admin role check failed:",error);renderAdminLogin("Не удалось проверить права. Проверь правила Firebase.");}
+}
+function openAdminInbox(){
+  setTheme("hub");
+  appRoot.innerHTML=`${header()}<main class="workspace-shell admin-workspace"><div class="admin-title-row"><div><span class="section-kicker">ЗАКРЫТАЯ ЗОНА / TL SUPPORT</span><h1>Входящие<span>.</span></h1><p>Открой заявку, чтобы ответить и обновить её статус.</p></div><button id="admin-logout" class="logout-button">Выйти</button></div><div class="admin-filter-row"><span>ПОСЛЕДНИЕ ОБРАЩЕНИЯ</span><span id="admin-count">ЗАГРУЗКА…</span></div><div id="admin-ticket-list" class="ticket-list"><div class="loading-row"><span class="boot-spinner"></span> Загружаю заявки…</div></div></main>`;
+  document.querySelector("#admin-logout").addEventListener("click",async()=>{await signOut(auth);location.href="./";});
+  liveOff?.();liveOff=onValue(ref(db,"supportTickets"),snapshot=>{
+    const list=document.querySelector("#admin-ticket-list");if(!list)return;const items=[];snapshot.forEach(child=>items.push({id:child.key,...child.val()}));items.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
+    document.querySelector("#admin-count").textContent=`${items.length} ЗАЯВОК`;
+    list.innerHTML=items.length?items.map(t=>`<a class="ticket-row admin-ticket-row" href="?admin=1&ticket=${encodeURIComponent(t.id)}"><span class="ticket-row-mark ${t.productId==="gdps"?"lime-mark":t.productId==="plugins"?"red-mark":""}">${t.productId==="gdps"?"✳":t.productId==="plugins"?"▦":"↗"}</span><span class="ticket-row-main"><small>${esc(t.productName)} · ${esc(t.topic)} · ${esc(t.name||"без имени")}</small><strong>${esc(t.title)}</strong><span>${dateText(t.createdAt)} · ${esc(t.contact||"контакт не указан")}</span></span><span class="status-pill ${statusClass(t.status)}">${statusText(t.status)}</span>${icons.arrow}</a>`).join(""):'<div class="empty-state">Пока обращений нет.</div>';
+  },error=>{console.error("Admin inbox failed:",error);const list=document.querySelector("#admin-ticket-list");if(list)list.innerHTML='<div class="empty-state">Не удалось загрузить входящие. Проверь UID в supportAdmins и права базы.</div>';});
+}
+
+if(requestedTicket){
+  if(!firebaseReady)renderNotice("Firebase не подключён","Проверь настройки проекта и попробуй снова.","?requests=1");
+  else if(isAdmin)openAdmin();else openConversation(requestedTicket,"customer");
+}else if(isAdmin){
+  if(firebaseReady)openAdmin();else renderNotice("Firebase не подключён","Проверь настройки проекта и попробуй снова.");
+}else if(params.get("requests")==="1")openMine();
+else if(requestedProduct&&products[requestedProduct])renderForm(products[requestedProduct]);
+else if(requestedProduct)renderNotice("Такого направления нет","Проверь ссылку или вернись в центр поддержки.");
+else renderHome();
