@@ -1,6 +1,6 @@
 # TL Support
 
-Адаптивный центр обращений для проектов Toolgool. Статический сайт, который можно разместить на GitHub Pages. Форма отправляет обращения в Firebase Realtime Database после подключения конфигурации.
+Адаптивный центр обращений для проектов Toolgool. Статический сайт, который можно разместить на GitHub Pages. Форма отправляет обращения в Firebase Realtime Database.
 
 ## Возможности
 
@@ -15,9 +15,9 @@
 
 1. Создай Firebase Web App и Realtime Database.
 2. В Authentication включи провайдер **Anonymous**.
-3. Скопируй параметры Web App в `firebase-config.js`.
-4. Установи правила из `database.rules.json` в Realtime Database → Rules и опубликуй их.
-5. В Authentication добавь домен сайта в Authorized domains.
+3. Firebase-параметры уже записаны в `firebase-config.js`.
+4. Правила базы находятся в `database.rules.json`.
+5. Добавь домен сайта в Authentication → Settings → Authorized domains.
 6. Опубликуй корневую папку сайта на GitHub Pages.
 
 Форма пишет новые записи в `supportTickets/{ticketId}`. В Firebase Console можно просматривать входящие обращения. Сейчас на сайте нет панели ответа: для переписки или управления статусами понадобится отдельный закрытый интерфейс и правила с проверкой администратора.
@@ -28,17 +28,17 @@ Firebase Web API key находится в браузерном коде по у
 
 В начале `app.js` находится массив `products`. Для каждого направления можно поменять название, адрес, цвет, описание, категории и дополнительные поля.
 
-Пример ссылки для каталога плагинов:
+Ссылка для каталога плагинов:
 
-`https://<домен-поддержки>/?product=plugins`
+`https://support.toolgool.site/?product=plugins`
 
-Можно поместить её в каталог TL Plugins как кнопку «Поддержка». Пользователь попадёт прямо в форму для плагинов.
+Можно поместить её в TL Plugins как кнопку «Поддержка». Пользователь сразу попадёт в форму для плагинов. Файл `CNAME` в корне репозитория уже указывает на `support.toolgool.site`.
 
 ## Структура
 
 - `index.html` — оболочка сайта.
 - `styles.css` — оформление и адаптивная сетка.
 - `app.js` — выбор продукта и отправка обращений.
-- `firebase-config.js` — параметры Firebase, которые заполняются владельцем.
-- `database.rules.json` — стартовые правила Realtime Database.
+- `firebase-config.js` — параметры Firebase.
+- `database.rules.json` — правила Realtime Database.
 - `assets/mark.svg` — знак сайта.
