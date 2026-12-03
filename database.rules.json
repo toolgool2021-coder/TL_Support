@@ -1,0 +1,28 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "supportTickets": {
+      ".indexOn": ["createdAt"],
+      "$ticketId": {
+        ".read": "auth != null && data.child('ownerUid').val() === auth.uid",
+        ".write": "auth != null && !data.exists() && newData.child('ownerUid').val() === auth.uid",
+        ".validate": "newData.hasChildren(['ownerUid','productId','productName','topic','title','description','status','createdAt']) && newData.child('productId').isString() && newData.child('productId').val().length <= 40 && newData.child('productName').isString() && newData.child('productName').val().length <= 80 && newData.child('topic').isString() && newData.child('topic').val().length <= 100 && newData.child('title').isString() && newData.child('title').val().length >= 5 && newData.child('title').val().length <= 100 && newData.child('description').isString() && newData.child('description').val().length >= 15 && newData.child('description').val().length <= 3000 && newData.child('status').val() === 'new' && newData.child('createdAt').isNumber()",
+        "ownerUid": { ".validate": "newData.isString() && newData.val() === auth.uid" },
+        "productDetail": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "name": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "contact": { ".validate": "newData.isString() && newData.val().length <= 120" },
+        "productId": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "productName": { ".validate": "newData.isString() && newData.val().length <= 80" },
+        "topic": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "title": { ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 100" },
+        "description": { ".validate": "newData.isString() && newData.val().length >= 15 && newData.val().length <= 3000" },
+        "pageUrl": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "userAgent": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "status": { ".validate": "newData.val() === 'new'" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
