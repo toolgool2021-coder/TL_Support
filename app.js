@@ -38,6 +38,7 @@ function firebaseErrorText(error, flow="general") {
   if (code === "auth/invalid-credential" || code === "auth/wrong-password") return "Firebase не принял email или пароль. Проверь данные и убедись, что пользователь создан в Authentication → Users.";
   if (code === "auth/user-not-found") return "Этот email ещё не зарегистрирован в Firebase Authentication → Users.";
   if (code === "auth/invalid-email") return "Проверь формат email адреса.";
+  if (code === "auth/invalid-api-key" || code === "auth/api-key-not-valid") return "Firebase отклонил API-ключ. Сверь firebase-config.js с настройками Web-приложения в консоли Firebase.";
   if (code === "auth/operation-not-allowed") return flow === "admin" ? "Включи Email/Password в Firebase Authentication → Sign-in method." : "Включи Anonymous в Firebase Authentication → Sign-in method.";
   if (code === "auth/unauthorized-domain") return "Домен support.toolgool.site не разрешён. Добавь его в Authentication → Settings → Authorized domains.";
   if (code === "auth/network-request-failed") return "Firebase не отвечает по сети. Проверь интернет и попробуй ещё раз.";
@@ -198,7 +199,7 @@ async function openConversation(id,role="customer"){
     renderConversation({id,...snapshot.val()},role);
   }catch(error){
     console.error("Could not open ticket:",error);
-    renderNotice(role==="support"?"Нет доступа к заявке":"Не удалось открыть заявку",role==="support"?"Войди в аккаунт поддержки и проверь UID в supportAdmins.":"Заявка доступна только в браузере, где была создана. Проверь, не очищал ли ты данные сайта.",role==="support"?"?admin=1":"?requests=1");
+    renderNotice(role==="support"?"Нет доступа к заявке":"Не удалось открыть заявку",role==="support"?"Войди в Firebase-аккаунт, чей UID назначен администратором.":"Заявка доступна только в браузере, где была создана. Проверь, не очищал ли ты данные сайта.",role==="support"?"?admin=1":"?requests=1");
   }
 }
 async function sendReply(event){
@@ -245,7 +246,7 @@ function openAdminInbox(){
     const list=document.querySelector("#admin-ticket-list");if(!list)return;const items=[];snapshot.forEach(child=>items.push({id:child.key,...child.val()}));items.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
     document.querySelector("#admin-count").textContent=`${items.length} ЗАЯВОК`;
     list.innerHTML=items.length?items.map(t=>`<a class="ticket-row admin-ticket-row" href="?admin=1&ticket=${encodeURIComponent(t.id)}"><span class="ticket-row-mark ${t.productId==="gdps"?"lime-mark":t.productId==="plugins"?"red-mark":""}">${t.productId==="gdps"?"✳":t.productId==="plugins"?"▦":"↗"}</span><span class="ticket-row-main"><small>${esc(t.productName)} · ${esc(t.topic)} · ${esc(t.name||"без имени")}</small><strong>${esc(t.title)}</strong><span>${dateText(t.createdAt)} · ${esc(t.contact||"контакт не указан")}</span></span><span class="status-pill ${statusClass(t.status)}">${statusText(t.status)}</span>${icons.arrow}</a>`).join(""):'<div class="empty-state">Пока обращений нет.</div>';
-  },error=>{console.error("Admin inbox failed:",error);const list=document.querySelector("#admin-ticket-list");if(list)list.innerHTML='<div class="empty-state">Не удалось загрузить входящие. Проверь UID в supportAdmins и права базы.</div>';});
+  },error=>{console.error("Admin inbox failed:",error);const list=document.querySelector("#admin-ticket-list");if(list)list.innerHTML='<div class="empty-state">Не удалось загрузить входящие. Проверь UID администратора и опубликуй актуальные правила базы.</div>';});
 }
 
 if(requestedTicket){
