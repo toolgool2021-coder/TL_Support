@@ -3,17 +3,20 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getDatabase, ref, push, set, get, update, query, orderByChild, equalTo, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
-const firebaseReady = Boolean(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.databaseURL && firebaseConfig.projectId && firebaseConfig.appId);
-let auth = null, db = null, authInitialPromise = Promise.resolve(null);
+const firebaseRequiredKeys = ["apiKey", "authDomain", "databaseURL", "projectId", "appId"];
+const firebaseMissingKeys = firebaseRequiredKeys.filter(key => typeof firebaseConfig?.[key] !== "string" || !firebaseConfig[key].trim());
+const firebaseReady = firebaseMissingKeys.length === 0;
+let auth = null, db = null, authInitialPromise = Promise.resolve(null), firebaseInitError = null;
+if (!firebaseReady) firebaseInitError = new Error(`Missing Firebase Web app fields: ${firebaseMissingKeys.join(", ")}`);
 if (firebaseReady) {
   try { const app = initializeApp(firebaseConfig); auth = getAuth(app); db = getDatabase(app); authInitialPromise = new Promise(resolve => { const unsubscribe = onAuthStateChanged(auth, user => { unsubscribe(); resolve(user); }); }); }
-  catch (error) { console.error("Firebase initialization failed", error); }
+  catch (error) { firebaseInitError = error; console.error("Firebase initialization failed", error); }
 }
 
 const products = {
-  plugins: { id:"plugins", title:"TL Plugins", code:"TL / PLUGINS", description:"Каталог и плагины для exteraGram", url:"https://plugin.toolgool.site/", accent:"#ff453a", topics:["Плагин не устанавливается","Ошибка или вылет","Не работает функция","Вопрос по плагину","Другое"], detailLabel:"Название плагина", detailPlaceholder:"Например, TL Quick Reply", theme:"plugins", mark:"▦", eyebrow:"PLUGIN SUPPORT // TOOLGOOL" },
-  gdps: { id:"gdps", title:"TL GDPS", code:"TL / GDPS", description:"Приватный сервер Geometry Dash", url:"https://tlgdps.duckdns.org/", accent:"#b3ff54", topics:["Не получается подключиться","Проблема с установкой","Ошибка в игре","Вопрос по серверу","Предложение","Другое"], detailLabel:"Устройство и версия игры", detailPlaceholder:"Например, Android 14, Geometry Dash 2.2", theme:"gdps", mark:"✳", eyebrow:"PLAYER SUPPORT // TL GDPS" },
-  other: { id:"other", title:"Другие проекты", code:"TL / SUPPORT", description:"Общий вопрос или помощь по другому проекту Toolgool", url:"", accent:"#c65b38", topics:["Ошибка или сбой","Вопрос по проекту","Идея или предложение","Другое"], detailLabel:"Какой проект?", detailPlaceholder:"Напиши название проекта", theme:"hub", mark:"↗", eyebrow:"ОБЩАЯ ПОДДЕРЖКА // TOOLGOOL" }
+  plugins: { id:"plugins", title:"TL Plugins", code:"TL / PLUGINS", description:"Каталог и плагины для exteraGram", url:"https://plugin.toolgool.site/", accent:"#ff453a", topics:["Плагин не устанавливается","Ошибка или вылет","Не работает функция","Вопрос по плагину","Другое"], detailLabel:"Название плагина", detailPlaceholder:"Например, TL Quick Reply", theme:"plugins", eyebrow:"PLUGIN SUPPORT // TOOLGOOL" },
+  gdps: { id:"gdps", title:"TL GDPS", code:"TL / GDPS", description:"Приватный сервер Geometry Dash", url:"https://tlgdps.duckdns.org/", accent:"#b3ff54", topics:["Не получается подключиться","Проблема с установкой","Ошибка в игре","Вопрос по серверу","Предложение","Другое"], detailLabel:"Устройство и версия игры", detailPlaceholder:"Например, Android 14, Geometry Dash 2.2", theme:"gdps", eyebrow:"PLAYER SUPPORT // TL GDPS" },
+  other: { id:"other", title:"Другие проекты", code:"TL / SUPPORT", description:"Общий вопрос или помощь по другому проекту Toolgool", url:"", accent:"#c65b38", topics:["Ошибка или сбой","Вопрос по проекту","Идея или предложение","Другое"], detailLabel:"Какой проект?", detailPlaceholder:"Напиши название проекта", theme:"hub", eyebrow:"ОБЩАЯ ПОДДЕРЖКА // TOOLGOOL" }
 };
 const ADMIN_UID = "Ry9R5dDIfFVkVDXHPoKNun6MZTi2";
 const appRoot = document.querySelector("#app");
@@ -25,7 +28,6 @@ const icons = {
   arrow:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4l6 6-6 6"/></svg>',
   external:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 12 4M6 4h6v6"/></svg>',
   back:'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4m6 6-6-6 6-6"/></svg>',
-  inbox:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 14h4l2 2h4l2-2h4"/></svg>'
 };
 let messagesOff=null, liveOff=null, currentTicket=null, currentRole="customer";
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -35,6 +37,9 @@ const statusText = s => ({new:"Новая",in_progress:"В работе",answere
 const statusClass = s => ({new:"new",in_progress:"working",answered:"answered",closed:"closed"}[s]||"new");
 function firebaseErrorText(error, flow="general") {
   const code = error?.code || "";
+  if (error?.message === "firebase-not-ready") return "Firebase не настроен. Открой firebase-config.js и вставь значения из Firebase Console → Project settings → General → Your apps → Web app.";
+  if (error === firebaseInitError && firebaseMissingKeys.length) return `В firebase-config.js не заполнены обязательные поля Web-приложения Firebase: ${firebaseMissingKeys.join(", ")}.`;
+  if (firebaseInitError && error === firebaseInitError) return "Не удалось запустить Firebase. Проверь Web-конфигурацию в firebase-config.js и соответствие Firebase SDK настройкам проекта.";
   if (code === "auth/invalid-credential" || code === "auth/wrong-password") return "Firebase не принял email или пароль. Проверь данные и убедись, что пользователь создан в Authentication → Users.";
   if (code === "auth/user-not-found") return "Этот email ещё не зарегистрирован в Firebase Authentication → Users.";
   if (code === "auth/invalid-email") return "Проверь формат email адреса.";
@@ -44,25 +49,27 @@ function firebaseErrorText(error, flow="general") {
   if (code === "auth/network-request-failed") return "Firebase не отвечает по сети. Проверь интернет и попробуй ещё раз.";
   if (code === "auth/too-many-requests") return "Firebase временно ограничил вход после нескольких попыток. Попробуй позже.";
   if (code === "auth/user-disabled") return "Этот аккаунт отключён в Firebase Authentication.";
-  if (code.includes("permission-denied") || code === "PERMISSION_DENIED") return "Firebase запретил доступ. Опубликуй актуальные database.rules.json.";
+  if (code.toLowerCase().includes("permission-denied")) return "Firebase запретил доступ к базе. Проверь опубликованные Realtime Database Rules и права UID администратора.";
+  if (code === "NETWORK_ERROR") return "Не удалось связаться с Firebase по сети. Проверь интернет и повтори попытку.";
+  if (code === "auth/invalid-api-key" || code === "auth/api-key-not-valid") return "Firebase отклонил API-ключ. Сверь firebase-config.js с Web-конфигурацией приложения в Firebase Console.";
   return code ? `Ошибка Firebase (${code}). Проверь настройки проекта и повтори попытку.` : "Не удалось связаться с Firebase. Проверь настройки проекта и интернет.";
 }
 
 function header(theme="hub", product=null) {
   const gdps=theme==="gdps";
   const brand=gdps
-    ? '<span class="gdps-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>TL<span class="brand-faded"> / </span>GDPS</span><small>SUPPORT</small>'
+    ? '<span class="gdps-brand-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>TL<span class="brand-faded"> / </span>GDPS</span><small>SUPPORT</small>'
     : theme==="plugins"
       ? '<img class="plugin-brand-mark" src="./assets/tl-plugins-mark.svg" alt="" width="34" height="34"><span>TL<span class="brand-dot">.</span> PLUGINS <small>SUPPORT</small></span>'
-      : '<span class="hub-mark" aria-hidden="true">T<span>L</span></span><span>TOOLGOOL <small>SUPPORT STUDIO</small></span>';
+      : '<span>TOOLGOOL <small>SUPPORT STUDIO</small></span>';
   const cls=gdps?"site-header gdps-header":theme==="plugins"?"topbar plugin-topbar":"topbar hub-topbar";
-  return `<header class="${cls}"><a class="brand" href="./" aria-label="Центр поддержки">${brand}</a><nav class="header-actions" aria-label="Навигация">${product?.url?`<a class="site-link" href="${product.url}" target="_blank" rel="noopener noreferrer"><span>Открыть проект</span>${icons.external}</a>`:""}<a class="inbox-link" href="?requests=1">${icons.inbox}<span>Мои обращения</span></a></nav></header>`;
+  return `<header class="${cls}"><a class="brand" href="./" aria-label="Центр поддержки">${brand}</a><nav class="header-actions" aria-label="Навигация">${product?.url?`<a class="site-link" href="${product.url}" target="_blank" rel="noopener noreferrer"><span>Открыть проект</span>${icons.external}</a>`:""}<a class="inbox-link" href="?requests=1"><span>Мои обращения</span></a></nav></header>`;
 }
 
 function projectMark(product){
   if(product.id==="plugins") return '<img src="./assets/tl-plugins-mark.svg" alt="" width="34" height="34">';
-  if(product.id==="gdps") return '<span class="gdps-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
-  return '<span aria-hidden="true">↗</span>';
+  if(product.id==="gdps") return '<img src="./assets/tl-gdps-logo.jpg" alt="" width="34" height="34">';
+  return '<span class="text-project-mark" aria-hidden="true">ДРУГОЕ</span>';
 }
 
 function renderHome(){
@@ -76,17 +83,17 @@ function renderHome(){
         <p>Выбери, с каким проектом нужна помощь. Мы откроем отдельную страницу поддержки в стиле самого проекта.</p>
         <a class="scroll-cue" href="#choose"><span class="scroll-cue-line"></span> ВЫБРАТЬ НАПРАВЛЕНИЕ</a>
       </div>
-      <div class="hub-art" aria-hidden="true"><div class="art-orbit orbit-a"></div><div class="art-orbit orbit-b"></div><div class="art-ring"><span>TL</span><i class="ring-spark spark-a">✳</i><i class="ring-spark spark-b">+</i></div><div class="art-caption caption-a">SUPPORT / 2026</div><div class="art-caption caption-b">НАЙДЁМ РЕШЕНИЕ</div><div class="art-index">001<span>—</span>003</div></div>
+      <div class="hub-art" aria-label="Проекты поддержки"><div class="home-project-logos"><div class="home-project-logo"><img src="./assets/tl-plugins-mark.svg" alt="TL Plugins"><span>TL Plugins</span></div><div class="home-project-logo"><img src="./assets/tl-gdps-logo.jpg" alt="TL GDPS"><span>TL GDPS</span></div></div><span class="home-art-caption">ПОДДЕРЖКА ПРОЕКТОВ TOOLGOOL</span></div>
     </section>
     <section class="choose-section" id="choose"><div class="section-head"><div><span class="section-kicker">НАПРАВЛЕНИЯ</span><h2>С чего начнём?</h2></div><span class="section-side-note">ВЫБЕРИ ПРОЕКТ <b>↘</b></span></div>
       <div class="hub-cards">
-        <a class="hub-card card-plugins" href="?product=plugins"><span class="card-index">01 / PLUGINS</span><span class="hub-card-symbol plugin-symbol" aria-hidden="true"><i></i><i></i><i></i></span><span class="hub-card-title">TL Plugins<span class="card-dot">.</span></span><span class="hub-card-desc">Каталог и плагины exteraGram</span><span class="hub-card-arrow">${icons.arrow}</span></a>
-        <a class="hub-card card-gdps" href="?product=gdps"><span class="card-index">02 / PLAYER WORLD</span><span class="hub-card-symbol gdps-symbol-card" aria-hidden="true">✳</span><span class="hub-card-title">TL GDPS</span><span class="hub-card-desc">Сервер Geometry Dash и игровые вопросы</span><span class="hub-card-arrow">${icons.arrow}</span></a>
-        <a class="hub-card card-other" href="?product=other"><span class="card-index">03 / EVERYTHING ELSE</span><span class="hub-card-symbol other-symbol" aria-hidden="true">↗</span><span class="hub-card-title">Другие проекты</span><span class="hub-card-desc">Общий вопрос по другим проектам</span><span class="hub-card-arrow">${icons.arrow}</span></a>
+        <a class="hub-card card-plugins" href="?product=plugins"><span class="card-index">01 / PLUGINS</span><span class="hub-card-symbol project-logo"><img src="./assets/tl-plugins-mark.svg" alt="" width="40" height="40"></span><span class="hub-card-title">TL Plugins<span class="card-dot">.</span></span><span class="hub-card-desc">Каталог и плагины exteraGram</span><span class="hub-card-arrow">${icons.arrow}</span></a>
+        <a class="hub-card card-gdps" href="?product=gdps"><span class="card-index">02 / PLAYER WORLD</span><span class="hub-card-symbol project-logo"><img src="./assets/tl-gdps-logo.jpg" alt="" width="40" height="40"></span><span class="hub-card-title">TL GDPS</span><span class="hub-card-desc">Сервер Geometry Dash и игровые вопросы</span><span class="hub-card-arrow">${icons.arrow}</span></a>
+        <a class="hub-card card-other" href="?product=other"><span class="card-index">03 / EVERYTHING ELSE</span><span class="other-card-label">ОБЩЕЕ НАПРАВЛЕНИЕ</span><span class="hub-card-title">Другие проекты</span><span class="hub-card-desc">Общий вопрос по другим проектам</span><span class="hub-card-arrow">${icons.arrow}</span></a>
       </div>
     </section>
     <section class="hub-note"><span class="note-number">i</span><p>Опиши, что именно произошло и какие шаги привели к проблеме. Не отправляй пароли и коды входа.</p><span class="note-tail">TL / HELP DESK</span></section>
-    <footer class="hub-footer"><span>TL SUPPORT STUDIO</span><span>СОЗДАНО TOOLGOOL <b>✳</b></span><a href="?admin=1">ВХОД ДЛЯ ПОДДЕРЖКИ ${icons.arrow}</a></footer>
+    <footer class="hub-footer"><span>TL SUPPORT STUDIO</span><span>СОЗДАНО TOOLGOOL</span><a href="?admin=1">ВХОД ДЛЯ ПОДДЕРЖКИ ${icons.arrow}</a></footer>
   </main>`;
 }
 
@@ -98,10 +105,10 @@ function renderForm(product){
   <main class="support-shell ${plugin?"plugin-shell":""} ${gdps?"gdps-shell":"hub-shell"}">
     <a class="back-link" href="./">${icons.back}<span>Все направления</span></a>
     <section class="support-hero"><div class="support-hero-copy"><div class="support-eyebrow"><span class="live-dot"></span>${esc(product.eyebrow)} <span class="hero-id">/ 001</span></div>
-      <h1>${plugin?'<span class="plugin-word">Plugin</span><span class="plugin-dot">.</span>':gdps?'ТВОЙ МИР.<br><span class="gdps-title-accent">ТВОЯ ПОДДЕРЖКА.</span>':'Общий<br><em>вопрос.</em>'}</h1>
+      <h1>${plugin?'<span class="plugin-word">Plugins</span><span class="plugin-dot">.</span>':gdps?'ТВОЙ МИР.<br><span class="gdps-title-accent">ТВОЯ ПОДДЕРЖКА.</span>':'Общий<br><em>вопрос.</em>'}</h1>
       <p>${esc(product.description)}. Опиши ситуацию, и обращение появится в системе поддержки.</p>
     </div>
-    <div class="support-hero-art" aria-hidden="true">${gdps?'<div class="gdps-support-orbit gdps-orbit-a"></div><div class="gdps-support-orbit gdps-orbit-b"></div><div class="gdps-support-cube"><span>TL</span><i></i></div><div class="gdps-mini-tag">PLAYER / 001</div>':plugin?'<div class="plugin-assembly"><span class="assembly-orbit"></span><span class="assembly-chip">TL</span><span class="assembly-gear gear-a">✳</span><span class="assembly-gear gear-b">✳</span><span class="assembly-scan"></span><strong>HELP</strong></div>':'<div class="general-stamp"><span>TL</span><i>SUPPORT</i><b>✳</b></div><span class="general-art-label">ONE PLACE / ALL PROJECTS</span>'}</div>
+    <div class="support-hero-art" aria-label="${esc(product.title)}">${gdps?'<div class="gdps-hero-card"><div class="gdps-hero-card-top"><span>TL / GDPS</span><span>PLAYER SUPPORT</span></div><img src="./assets/tl-gdps-logo.jpg" alt="Официальный логотип TL GDPS"><div class="gdps-hero-card-bottom"><strong>ТВОЙ МИР. ТВОЯ ПОДДЕРЖКА.</strong><span>GEOMETRY DASH</span></div></div>':plugin?'<div class="plugin-hero-card"><img src="./assets/tl-plugins-mark.svg" alt="Логотип TL Plugins"><div><strong>TL PLUGINS</strong><span>КАТАЛОГ И ПЛАГИНЫ EXTERAGRAM</span></div></div>':'<div class="general-project-list"><span class="side-card-kicker">ПОДДЕРЖКА ДРУГИХ ПРОЕКТОВ</span><div><img src="./assets/tl-plugins-mark.svg" alt=""><b>TL Plugins</b></div><div><img src="./assets/tl-gdps-logo.jpg" alt=""><b>TL GDPS</b></div></div>'}</div>
     </section>
     <div class="form-layout">
       <form class="ticket-form" id="ticket-form">
@@ -123,6 +130,7 @@ function renderForm(product){
     <footer class="route-footer"><span>${esc(product.code)}</span><a href="?requests=1">МОИ ОБРАЩЕНИЯ ${icons.arrow}</a><a href="?admin=1">ВХОД ДЛЯ ПОДДЕРЖКИ</a></footer>
   </main>`;
   document.querySelector("#ticket-form").addEventListener("submit",event=>submitTicket(event,product));
+  if(firebaseInitError) setFormStatus(firebaseErrorText(firebaseInitError));
 }
 
 function setFormStatus(message,type="error",ticketId=""){
@@ -161,14 +169,14 @@ function renderMineLoading(){
 }
 async function openMine(){
   renderMineLoading(); const host=document.querySelector("#ticket-list");
-  if(!firebaseReady||!db||!auth){host.innerHTML='<div class="empty-state">Firebase пока не подключён.</div>';return;}
+  if(!firebaseReady||!db||!auth){host.innerHTML=`<div class="empty-state">${esc(firebaseErrorText(firebaseInitError||new Error("firebase-not-ready")))}</div>`;return;}
   try{
     const user=await ensureCustomer(), q=query(ref(db,"supportTickets"),orderByChild("ownerUid"),equalTo(user.uid));
     liveOff?.(); liveOff=onValue(q,snapshot=>{
       const list=document.querySelector("#ticket-list");if(!list)return;
       const items=[];snapshot.forEach(child=>items.push({id:child.key,...child.val()}));items.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
-      list.innerHTML=items.length?items.map(t=>`<a class="ticket-row" href="?ticket=${encodeURIComponent(t.id)}"><span class="ticket-row-mark">${t.productId==="gdps"?"✳":t.productId==="plugins"?"▦":"↗"}</span><span class="ticket-row-main"><small>${esc(t.productName)} · ${esc(t.topic)}</small><strong>${esc(t.title)}</strong><span>${dateText(t.createdAt)}</span></span><span class="status-pill ${statusClass(t.status)}">${statusText(t.status)}</span>${icons.arrow}</a>`).join(""):'<div class="empty-state">Пока заявок нет.<p>Отправленная заявка появится здесь.</p><a class="button-secondary" href="./">Выбрать проект</a></div>';
-    },error=>{console.error("Ticket list failed:",error);const list=document.querySelector("#ticket-list");if(list)list.innerHTML='<div class="empty-state">Не удалось загрузить заявки. Проверь актуальные правила Firebase.</div>';});
+      list.innerHTML=items.length?items.map(t=>`<a class="ticket-row" href="?ticket=${encodeURIComponent(t.id)}"><span class="ticket-row-mark">${projectMark(products[t.productId]||products.other)}</span><span class="ticket-row-main"><small>${esc(t.productName)} · ${esc(t.topic)}</small><strong>${esc(t.title)}</strong><span>${dateText(t.createdAt)}</span></span><span class="status-pill ${statusClass(t.status)}">${statusText(t.status)}</span>${icons.arrow}</a>`).join(""):'<div class="empty-state">Пока заявок нет.<p>Отправленная заявка появится здесь.</p><a class="button-secondary" href="./">Выбрать проект</a></div>';
+    },error=>{console.error("Ticket list failed:",error);const list=document.querySelector("#ticket-list");if(list)list.innerHTML=`<div class="empty-state">${esc(firebaseErrorText(error))}</div>`;});
   }catch(error){console.error("Customer sign-in failed:",error);host.innerHTML=`<div class="empty-state">${esc(firebaseErrorText(error,"anonymous"))}</div>`;}
 }
 
@@ -188,12 +196,12 @@ function renderConversation(ticket,role){
   messagesOff=onValue(ref(db,`supportTickets/${ticket.id}/messages`),snapshot=>{
     const host=document.querySelector("#messages");if(!host)return;const items=[];snapshot.forEach(child=>items.push({id:child.key,...child.val()}));items.sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0));
     host.innerHTML=items.length?items.map(m=>`<article class="message-bubble ${m.senderRole==="support"?"from-support":"from-customer"}"><div class="message-author"><span class="message-avatar ${m.senderRole==="support"?"support-avatar":"customer-avatar"}">${m.senderRole==="support"?"TL":esc((ticket.name||"Г")[0].toUpperCase())}</span><span><b>${m.senderRole==="support"?"Поддержка":esc(ticket.name||"Ты")}</b><small>${dateText(m.createdAt)}</small></span></div><p>${esc(m.text)}</p></article>`).join(""):'<div class="empty-thread">Пока нет ответов. Напиши сообщение ниже, если нужно дополнить обращение.</div>';
-  },error=>{console.error("Message listener failed:",error);const host=document.querySelector("#messages");if(host)host.innerHTML='<div class="empty-thread">Нет доступа к переписке этой заявки.</div>';});
+  },error=>{console.error("Message listener failed:",error);const host=document.querySelector("#messages");if(host)host.innerHTML=`<div class="empty-thread">${esc(firebaseErrorText(error))}</div>`;});
   document.querySelector("#reply-form")?.addEventListener("submit",sendReply);
   const statusSelect=document.querySelector("#status-select");
   if(statusSelect){statusSelect.value=ticket.status||"new";statusSelect.addEventListener("change",async()=>{
     try{await update(ref(db,`supportTickets/${ticket.id}`),{status:statusSelect.value});const badge=document.querySelector("#conversation-status");if(badge){badge.className=`status-pill ${statusClass(statusSelect.value)}`;badge.textContent=statusText(statusSelect.value);}}
-    catch(error){console.error("Status update failed:",error);alert("Не удалось изменить статус. Проверь права администратора в Firebase.");statusSelect.value=ticket.status||"new";}
+    catch(error){console.error("Status update failed:",error);alert(firebaseErrorText(error));statusSelect.value=ticket.status||"new";}
   });}
 }
 async function openConversation(id,role="customer"){
@@ -217,13 +225,13 @@ async function sendReply(event){
     input.value="";
     if(currentRole==="support")await update(ref(db,`supportTickets/${currentTicket.id}`),{status:"answered"});
     else if(currentTicket.status==="answered"||currentTicket.status==="closed")await update(ref(db,`supportTickets/${currentTicket.id}`),{status:"new"});
-  }catch(error){console.error("Reply failed:",error);alert("Не удалось отправить ответ. Проверь правила Realtime Database.");}
+  }catch(error){console.error("Reply failed:",error);alert(firebaseErrorText(error));}
   finally{button.disabled=false;}
 }
 
 function renderAdminLogin(errorText=""){
   setTheme("hub");
-  appRoot.innerHTML=`${header()}<main class="admin-shell"><a class="back-link" href="./">${icons.back}<span>Центр поддержки</span></a><section class="admin-login-card"><span class="section-kicker">ЗАКРЫТАЯ ЗОНА</span><div class="admin-lock">⌑</div><h1>Вход для поддержки</h1><p>Войди в Firebase-аккаунт с UID владельца, закреплённым в правилах базы.</p><form id="admin-login-form"><label class="field"><span>Email</span><input type="email" name="email" autocomplete="username" required placeholder="email"></label><label class="field"><span>Пароль</span><input type="password" name="password" autocomplete="current-password" required placeholder="Пароль Firebase"></label><div class="form-status" id="admin-error" ${errorText?"":"hidden"}>${esc(errorText)}</div><button class="submit-button" type="submit"><span>Войти в панель</span>${icons.arrow}</button></form><small class="admin-hint">Нужен включённый провайдер Email/Password в Firebase Authentication.</small></section></main>`;
+  appRoot.innerHTML=`${header()}<main class="admin-shell"><a class="back-link" href="./">${icons.back}<span>Центр поддержки</span></a><section class="admin-login-card"><span class="section-kicker">TL SUPPORT / АДМИНИСТРАТОР</span><h1>Вход для поддержки</h1><p>Войди в Firebase-аккаунт владельца, закреплённый в правилах базы.</p><form id="admin-login-form"><label class="field"><span>Email</span><input type="email" name="email" autocomplete="username" required placeholder="email"></label><label class="field"><span>Пароль</span><input type="password" name="password" autocomplete="current-password" required placeholder="Пароль Firebase"></label><div class="form-status" id="admin-error" ${errorText?"":"hidden"}>${esc(errorText)}</div><button class="submit-button" type="submit"><span>Войти в панель</span>${icons.arrow}</button></form><small class="admin-hint">В Firebase должен быть включён провайдер Email/Password.</small></section></main>`;
   document.querySelector("#admin-login-form").addEventListener("submit",async event=>{
     event.preventDefault();const form=event.currentTarget,button=form.querySelector("button"),box=document.querySelector("#admin-error");button.disabled=true;
     try{
@@ -236,7 +244,7 @@ function renderAdminLogin(errorText=""){
 }
 async function openAdmin(){
   setTheme("hub");
-  if(!firebaseReady||!auth||!db){renderNotice("Firebase не подключён","Проверь firebase-config.js и настройки Firebase.");return;}
+  if(!firebaseReady||!auth||!db){renderNotice("Firebase не подключён",firebaseErrorText(firebaseInitError||new Error("firebase-not-ready")));return;}
   await authInitialPromise;
   const user=auth.currentUser;if(!user||user.isAnonymous){renderAdminLogin();return;}
   try{
@@ -251,15 +259,15 @@ function openAdminInbox(){
   liveOff?.();liveOff=onValue(ref(db,"supportTickets"),snapshot=>{
     const list=document.querySelector("#admin-ticket-list");if(!list)return;const items=[];snapshot.forEach(child=>items.push({id:child.key,...child.val()}));items.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
     document.querySelector("#admin-count").textContent=`${items.length} ЗАЯВОК`;
-    list.innerHTML=items.length?items.map(t=>`<a class="ticket-row admin-ticket-row" href="?admin=1&ticket=${encodeURIComponent(t.id)}"><span class="ticket-row-mark ${t.productId==="gdps"?"lime-mark":t.productId==="plugins"?"red-mark":""}">${t.productId==="gdps"?"✳":t.productId==="plugins"?"▦":"↗"}</span><span class="ticket-row-main"><small>${esc(t.productName)} · ${esc(t.topic)} · ${esc(t.name||"без имени")}</small><strong>${esc(t.title)}</strong><span>${dateText(t.createdAt)} · ${esc(t.contact||"контакт не указан")}</span></span><span class="status-pill ${statusClass(t.status)}">${statusText(t.status)}</span>${icons.arrow}</a>`).join(""):'<div class="empty-state">Пока обращений нет.</div>';
-  },error=>{console.error("Admin inbox failed:",error);const list=document.querySelector("#admin-ticket-list");if(list)list.innerHTML='<div class="empty-state">Не удалось загрузить входящие. Проверь UID администратора и опубликуй актуальные правила базы.</div>';});
+    list.innerHTML=items.length?items.map(t=>`<a class="ticket-row admin-ticket-row" href="?admin=1&ticket=${encodeURIComponent(t.id)}"><span class="ticket-row-mark">${projectMark(products[t.productId]||products.other)}</span><span class="ticket-row-main"><small>${esc(t.productName)} · ${esc(t.topic)} · ${esc(t.name||"без имени")}</small><strong>${esc(t.title)}</strong><span>${dateText(t.createdAt)} · ${esc(t.contact||"контакт не указан")}</span></span><span class="status-pill ${statusClass(t.status)}">${statusText(t.status)}</span>${icons.arrow}</a>`).join(""):'<div class="empty-state">Пока обращений нет.</div>';
+  },error=>{console.error("Admin inbox failed:",error);const list=document.querySelector("#admin-ticket-list");if(list)list.innerHTML=`<div class="empty-state">${esc(firebaseErrorText(error))}</div>`;});
 }
 
 if(requestedTicket){
-  if(!firebaseReady)renderNotice("Firebase не подключён","Проверь настройки проекта и попробуй снова.","?requests=1");
+  if(!firebaseReady||!auth||!db)renderNotice("Firebase не подключён",firebaseErrorText(firebaseInitError||new Error("firebase-not-ready")),"?requests=1");
   else if(isAdmin)openAdmin();else openConversation(requestedTicket,"customer");
 }else if(isAdmin){
-  if(firebaseReady)openAdmin();else renderNotice("Firebase не подключён","Проверь настройки проекта и попробуй снова.");
+  if(firebaseReady&&auth&&db)openAdmin();else renderNotice("Firebase не подключён",firebaseErrorText(firebaseInitError||new Error("firebase-not-ready")));
 }else if(params.get("requests")==="1")openMine();
 else if(requestedProduct&&products[requestedProduct])renderForm(products[requestedProduct]);
 else if(requestedProduct)renderNotice("Такого направления нет","Проверь ссылку или вернись в центр поддержки.");

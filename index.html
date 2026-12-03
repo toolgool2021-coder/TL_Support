@@ -13,12 +13,20 @@
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
   <title>TL Support — центр поддержки Toolgool</title>
 </head>
 <body data-theme="hub">
   <div id="app"><div class="boot"><span class="boot-spinner"></span> Загружаю центр поддержки…</div></div>
+  <script>
+    window.setTimeout(() => {
+      const root = document.querySelector("#app");
+      if (!root?.querySelector(".boot")) return;
+      root.innerHTML = '<main class="boot-error" role="alert"><h1>Сайт не загрузился</h1><p>Не удалось загрузить файлы Firebase. Проверь интернет и попробуй обновить страницу.</p><button type="button" id="boot-retry">Обновить страницу</button></main>';
+      document.querySelector("#boot-retry")?.addEventListener("click", () => location.reload());
+    }, 15000);
+  </script>
 </body>
 </html>
