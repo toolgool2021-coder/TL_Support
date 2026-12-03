@@ -38,7 +38,7 @@ function firebaseErrorText(error, flow="general") {
   if (code === "auth/invalid-credential" || code === "auth/wrong-password") return "Firebase не принял email или пароль. Проверь данные и убедись, что пользователь создан в Authentication → Users.";
   if (code === "auth/user-not-found") return "Этот email ещё не зарегистрирован в Firebase Authentication → Users.";
   if (code === "auth/invalid-email") return "Проверь формат email адреса.";
-  if (code === "auth/invalid-api-key" || code === "auth/api-key-not-valid") return "Firebase отклонил API-ключ. Сверь firebase-config.js с настройками Web-приложения в консоли Firebase.";
+  if (code.includes("api-key-not-valid") || code.includes("invalid-api-key")) return "API-ключ Firebase не подходит этому проекту. Сверь firebase-config.js с Web-конфигурацией приложения в настройках Firebase.";
   if (code === "auth/operation-not-allowed") return flow === "admin" ? "Включи Email/Password в Firebase Authentication → Sign-in method." : "Включи Anonymous в Firebase Authentication → Sign-in method.";
   if (code === "auth/unauthorized-domain") return "Домен support.toolgool.site не разрешён. Добавь его в Authentication → Settings → Authorized domains.";
   if (code === "auth/network-request-failed") return "Firebase не отвечает по сети. Проверь интернет и попробуй ещё раз.";
@@ -53,10 +53,16 @@ function header(theme="hub", product=null) {
   const brand=gdps
     ? '<span class="gdps-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>TL<span class="brand-faded"> / </span>GDPS</span><small>SUPPORT</small>'
     : theme==="plugins"
-      ? '<span class="plugin-logo-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>TL<span class="brand-dot">.</span> PLUGINS <small>SUPPORT</small></span>'
+      ? '<img class="plugin-brand-mark" src="./assets/tl-plugins-mark.svg" alt="" width="34" height="34"><span>TL<span class="brand-dot">.</span> PLUGINS <small>SUPPORT</small></span>'
       : '<span class="hub-mark" aria-hidden="true">T<span>L</span></span><span>TOOLGOOL <small>SUPPORT STUDIO</small></span>';
   const cls=gdps?"site-header gdps-header":theme==="plugins"?"topbar plugin-topbar":"topbar hub-topbar";
   return `<header class="${cls}"><a class="brand" href="./" aria-label="Центр поддержки">${brand}</a><nav class="header-actions" aria-label="Навигация">${product?.url?`<a class="site-link" href="${product.url}" target="_blank" rel="noopener noreferrer"><span>Открыть проект</span>${icons.external}</a>`:""}<a class="inbox-link" href="?requests=1">${icons.inbox}<span>Мои обращения</span></a></nav></header>`;
+}
+
+function projectMark(product){
+  if(product.id==="plugins") return '<img src="./assets/tl-plugins-mark.svg" alt="" width="34" height="34">';
+  if(product.id==="gdps") return '<span class="gdps-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
+  return '<span aria-hidden="true">↗</span>';
 }
 
 function renderHome(){
@@ -111,7 +117,7 @@ function renderForm(product){
         <button class="submit-button" type="submit"><span>Отправить обращение</span>${icons.arrow}</button>
         <p class="form-footnote">Ответы появятся в «Моих обращениях» на этом устройстве.</p>
       </form>
-      <aside class="support-side"><div class="side-project-card"><span class="side-card-kicker">ВЫБРАННЫЙ ПРОЕКТ</span><div class="side-project-mark">${product.mark}</div><strong>${esc(product.title)}</strong><p>${esc(product.description)}</p>${product.url?`<a href="${product.url}" target="_blank" rel="noopener noreferrer">Открыть проект ${icons.external}</a>`:""}</div>
+      <aside class="support-side"><div class="side-project-card"><span class="side-card-kicker">ВЫБРАННЫЙ ПРОЕКТ</span><div class="side-project-mark">${projectMark(product)}</div><strong>${esc(product.title)}</strong><p>${esc(product.description)}</p>${product.url?`<a href="${product.url}" target="_blank" rel="noopener noreferrer">Открыть проект ${icons.external}</a>`:""}</div>
         <div class="side-answer-card"><span class="answer-pulse"></span><div><strong>Диалог не потеряется</strong><p>Открой заявку в «Моих обращениях», чтобы прочитать ответ или продолжить переписку.</p></div></div><div class="side-privacy">TL SUPPORT <span>•</span> НЕ ОТПРАВЛЯЙ СЕКРЕТЫ</div></aside>
     </div>
     <footer class="route-footer"><span>${esc(product.code)}</span><a href="?requests=1">МОИ ОБРАЩЕНИЯ ${icons.arrow}</a><a href="?admin=1">ВХОД ДЛЯ ПОДДЕРЖКИ</a></footer>
