@@ -16,6 +16,11 @@ if (firebaseReady) {
 const products = {
   plugins: { id:"plugins", title:"TL Plugins", code:"TL / PLUGINS", description:"Каталог и плагины для exteraGram", url:"https://plugin.toolgool.site/", accent:"#ff453a", topics:["Плагин не устанавливается","Ошибка или вылет","Не работает функция","Вопрос по плагину","Другое"], detailLabel:"Название плагина", detailPlaceholder:"Например, TL Quick Reply", theme:"plugins", eyebrow:"PLUGIN SUPPORT // TOOLGOOL" },
   gdps: { id:"gdps", title:"TL GDPS", code:"TL / GDPS", description:"Приватный сервер Geometry Dash", url:"https://tlgdps.duckdns.org/", accent:"#b3ff54", topics:["Не получается подключиться","Проблема с установкой","Ошибка в игре","Вопрос по серверу","Предложение","Другое"], detailLabel:"Устройство и версия игры", detailPlaceholder:"Например, Android 14, Geometry Dash 2.2", theme:"gdps", eyebrow:"PLAYER SUPPORT // TL GDPS" },
+  nexora: { id:"nexora", title:"NEXORA", code:"NEXORA / SUPPORT", description:"Социальная сеть и проект экосистемы Toolgool", url:"https://tlnexora.duckdns.org/", logo:"https://tlnexora.duckdns.org/image/icon.png", accent:"#c3fb65", topics:["Не получается войти","Ошибка или сбой","Проблема с профилем","Вопрос по функциям","Идея или предложение","Другое"], detailLabel:"Раздел или функция", detailPlaceholder:"Например, вход или профиль", theme:"hub", eyebrow:"ПОДДЕРЖКА // NEXORA" },
+  nexora_ai: { id:"nexora_ai", title:"NEXORA AI", code:"NEXORA AI / SUPPORT", description:"Справочный ИИ-помощник экосистемы NEXORA", url:"https://tlnexora-ai.duckdns.org/", logo:"https://tlnexora.duckdns.org/image/icon.png", accent:"#9b8cff", topics:["Не работает ответ","Проблема с интерфейсом","Вопрос по возможностям","Идея или предложение","Другое"], detailLabel:"Вопрос или тема", detailPlaceholder:"Например, ответ на вопрос о правилах", theme:"hub", eyebrow:"ПОДДЕРЖКА // NEXORA AI" },
+  tlschool: { id:"tlschool", title:"TL School", code:"TL SCHOOL / SUPPORT", description:"Расписание, звонки и учебные инструменты", url:"https://tlschool.duckdns.org/", logo:"./assets/tlschool-mark.svg", accent:"#38bde9", topics:["Ошибка в расписании","Не работает таймер","Проблема с отображением","Вопрос по функциям","Идея или предложение","Другое"], detailLabel:"Раздел или устройство", detailPlaceholder:"Например, расписание на Android", theme:"hub", eyebrow:"ПОДДЕРЖКА // TL SCHOOL" },
+  tlwebsite: { id:"tlwebsite", title:"TL Website", code:"TOOLGOOL.SITE / SUPPORT", description:"Личный сайт Toolgool и переходы к проектам", url:"https://toolgool.site/", logo:"https://toolgool.site/images/icon.jpg", accent:"#c3fb65", topics:["Ссылка не работает","Проблема с отображением","Не открывается раздел","Вопрос по сайту","Другое"], detailLabel:"Страница или ссылка", detailPlaceholder:"Например, раздел проектов", theme:"hub", eyebrow:"ПОДДЕРЖКА // TL WEBSITE" },
+  answers: { id:"answers", title:"TL Answers", code:"TL ANSWERS / SUPPORT", description:"Учебная платформа класса и материалы", url:"https://answers.toolgool.site/", logo:"", accent:"#9185ff", topics:["Не получается войти","Проблема с материалом","Ошибка или сбой","Вопрос по функциям","Другое"], detailLabel:"Раздел или материал", detailPlaceholder:"Например, вход или публикация", theme:"hub", eyebrow:"ПОДДЕРЖКА // TL ANSWERS" },
   other: { id:"other", title:"Другие проекты", code:"TL / SUPPORT", description:"Общий вопрос или помощь по другому проекту Toolgool", url:"", accent:"#c65b38", topics:["Ошибка или сбой","Вопрос по проекту","Идея или предложение","Другое"], detailLabel:"Какой проект?", detailPlaceholder:"Напиши название проекта", theme:"hub", eyebrow:"ОБЩАЯ ПОДДЕРЖКА // TOOLGOOL" }
 };
 const ADMIN_UID = "Ry9R5dDIfFVkVDXHPoKNun6MZTi2";
@@ -31,7 +36,7 @@ const icons = {
 };
 let messagesOff=null, liveOff=null, currentTicket=null, currentRole="customer";
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const setTheme = theme => { document.body.dataset.theme=theme; document.documentElement.style.setProperty("--route-accent",theme==="gdps"?"#b3ff54":theme==="plugins"?"#ff453a":"#c65b38"); };
+const setTheme = (theme, product=null) => { document.body.dataset.theme=theme; document.documentElement.style.setProperty("--route-accent",product?.accent||(theme==="gdps"?"#b3ff54":theme==="plugins"?"#ff453a":"#c65b38")); };
 const dateText = value => Number.isFinite(Number(value)) ? new Date(Number(value)).toLocaleString("ru-RU",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : "только что";
 const statusText = s => ({new:"Новая",in_progress:"В работе",answered:"Есть ответ",closed:"Закрыта"}[s]||"Новая");
 const statusClass = s => ({new:"new",in_progress:"working",answered:"answered",closed:"closed"}[s]||"new");
@@ -69,28 +74,30 @@ function header(theme="hub", product=null) {
 function projectMark(product){
   if(product.id==="plugins") return '<img src="./assets/tl-plugins-mark.svg" alt="" width="34" height="34">';
   if(product.id==="gdps") return '<img src="./assets/tl-gdps-logo.jpg" alt="" width="34" height="34">';
-  return '<span class="text-project-mark" aria-hidden="true">ДРУГОЕ</span>';
+  if(product.logo) return `<img src="${esc(product.logo)}" alt="" width="40" height="40" loading="lazy" onerror="this.hidden=true">`;
+  return `<span class="text-project-mark" aria-hidden="true">${product.id==="other"?"ДРУГОЕ":esc(product.title)}</span>`;
+}
+function projectCard(product,index){
+  const id=product.id, label=id==="nexora_ai"?"NEXORA AI":id==="tlwebsite"?"TL WEBSITE":id==="tlschool"?"TL SCHOOL":id.toUpperCase();
+  return `<a class="hub-card card-project card-${esc(id)}" href="?product=${encodeURIComponent(id)}" style="--i:${index};--card-accent:${esc(product.accent)}"><span class="card-index">${String(index+1).padStart(2,"0")} / ${esc(label)}</span><span class="hub-card-symbol project-logo">${projectMark(product)}</span><span class="hub-card-title">${esc(product.title)}</span><span class="hub-card-desc">${esc(product.description)}</span><span class="hub-card-arrow">${icons.arrow}</span></a>`;
 }
 
 function renderHome(){
   setTheme("hub");
+  const cards=[products.plugins,products.gdps,products.nexora,products.nexora_ai,products.tlschool,products.tlwebsite,products.answers,products.other];
   appRoot.innerHTML=`
   ${header()}
   <main class="hub-shell">
     <section class="hub-hero">
-      <div class="hero-copy"><div class="hub-kicker"><span class="kicker-line"></span> TL SUPPORT STUDIO <span class="kicker-index">01 / 03</span></div>
+      <div class="hero-copy"><div class="hub-kicker"><span class="kicker-line"></span> TL SUPPORT STUDIO <span class="kicker-index">01 / ${String(cards.length).padStart(2,"0")}</span></div>
         <h1>Давай<br><em>разберёмся.</em></h1>
-        <p>Выбери, с каким проектом нужна помощь. Мы откроем отдельную страницу поддержки в стиле самого проекта.</p>
+        <p>Выбери проект, по которому нужна помощь. Для каждого есть отдельная форма, а остальные вопросы можно отправить в общее направление.</p>
         <a class="scroll-cue" href="#choose"><span class="scroll-cue-line"></span> ВЫБРАТЬ НАПРАВЛЕНИЕ</a>
       </div>
       <div class="hub-art" aria-label="Проекты поддержки"><div class="home-project-logos"><div class="home-project-logo"><img src="./assets/tl-plugins-mark.svg" alt="TL Plugins"><span>TL Plugins</span></div><div class="home-project-logo"><img src="./assets/tl-gdps-logo.jpg" alt="TL GDPS"><span>TL GDPS</span></div></div><span class="home-art-caption">ПОДДЕРЖКА ПРОЕКТОВ TOOLGOOL</span></div>
     </section>
     <section class="choose-section" id="choose"><div class="section-head"><div><span class="section-kicker">НАПРАВЛЕНИЯ</span><h2>С чего начнём?</h2></div><span class="section-side-note">ВЫБЕРИ ПРОЕКТ <b>↘</b></span></div>
-      <div class="hub-cards">
-        <a class="hub-card card-plugins" href="?product=plugins"><span class="card-index">01 / PLUGINS</span><span class="hub-card-symbol project-logo"><img src="./assets/tl-plugins-mark.svg" alt="" width="40" height="40"></span><span class="hub-card-title">TL Plugins<span class="card-dot">.</span></span><span class="hub-card-desc">Каталог и плагины exteraGram</span><span class="hub-card-arrow">${icons.arrow}</span></a>
-        <a class="hub-card card-gdps" href="?product=gdps"><span class="card-index">02 / PLAYER WORLD</span><span class="hub-card-symbol project-logo"><img src="./assets/tl-gdps-logo.jpg" alt="" width="40" height="40"></span><span class="hub-card-title">TL GDPS</span><span class="hub-card-desc">Сервер Geometry Dash и игровые вопросы</span><span class="hub-card-arrow">${icons.arrow}</span></a>
-        <a class="hub-card card-other" href="?product=other"><span class="card-index">03 / EVERYTHING ELSE</span><span class="other-card-label">ОБЩЕЕ НАПРАВЛЕНИЕ</span><span class="hub-card-title">Другие проекты</span><span class="hub-card-desc">Общий вопрос по другим проектам</span><span class="hub-card-arrow">${icons.arrow}</span></a>
-      </div>
+      <div class="hub-cards">${cards.map(projectCard).join("")}</div>
     </section>
     <section class="hub-note"><span class="note-number">i</span><p>Опиши, что именно произошло и какие шаги привели к проблеме. Не отправляй пароли и коды входа.</p><span class="note-tail">TL / HELP DESK</span></section>
     <footer class="hub-footer"><span>TL SUPPORT STUDIO</span><span>СОЗДАНО TOOLGOOL</span><a href="?admin=1">ВХОД ДЛЯ ПОДДЕРЖКИ ${icons.arrow}</a></footer>
@@ -98,17 +105,17 @@ function renderHome(){
 }
 
 function renderForm(product){
-  setTheme(product.theme);
+  setTheme(product.theme,product);
   const gdps=product.id==="gdps", plugin=product.id==="plugins";
   appRoot.innerHTML=`
   ${header(product.theme,product)}
   <main class="support-shell ${plugin?"plugin-shell":""} ${gdps?"gdps-shell":"hub-shell"}">
     <a class="back-link" href="./">${icons.back}<span>Все направления</span></a>
     <section class="support-hero"><div class="support-hero-copy"><div class="support-eyebrow"><span class="live-dot"></span>${esc(product.eyebrow)} <span class="hero-id">/ 001</span></div>
-      <h1>${plugin?'<span class="plugin-word">Plugins</span><span class="plugin-dot">.</span>':gdps?'ТВОЙ МИР.<br><span class="gdps-title-accent">ТВОЯ ПОДДЕРЖКА.</span>':'Общий<br><em>вопрос.</em>'}</h1>
+      <h1>${plugin?'<span class="plugin-word">Plugins</span><span class="plugin-dot">.</span>':gdps?'ТВОЙ МИР.<br><span class="gdps-title-accent">ТВОЯ ПОДДЕРЖКА.</span>':product.id==="other"?'Общий<br><em>вопрос.</em>':`${esc(product.title)}<br><em>поддержка.</em>`}</h1>
       <p>${esc(product.description)}. Опиши ситуацию, и обращение появится в системе поддержки.</p>
     </div>
-    <div class="support-hero-art" aria-label="${esc(product.title)}">${gdps?'<div class="gdps-hero-card"><div class="gdps-hero-card-top"><span>TL / GDPS</span><span>PLAYER SUPPORT</span></div><img src="./assets/tl-gdps-logo.jpg" alt="Официальный логотип TL GDPS"><div class="gdps-hero-card-bottom"><strong>ТВОЙ МИР. ТВОЯ ПОДДЕРЖКА.</strong><span>GEOMETRY DASH</span></div></div>':plugin?'<div class="plugin-hero-card"><img src="./assets/tl-plugins-mark.svg" alt="Логотип TL Plugins"><div><strong>TL PLUGINS</strong><span>КАТАЛОГ И ПЛАГИНЫ EXTERAGRAM</span></div></div>':'<div class="general-project-list"><span class="side-card-kicker">ПОДДЕРЖКА ДРУГИХ ПРОЕКТОВ</span><div><img src="./assets/tl-plugins-mark.svg" alt=""><b>TL Plugins</b></div><div><img src="./assets/tl-gdps-logo.jpg" alt=""><b>TL GDPS</b></div></div>'}</div>
+    <div class="support-hero-art" aria-label="${esc(product.title)}">${gdps?'<div class="gdps-hero-card"><div class="gdps-hero-card-top"><span>TL / GDPS</span><span>PLAYER SUPPORT</span></div><img src="./assets/tl-gdps-logo.jpg" alt="Официальный логотип TL GDPS"><div class="gdps-hero-card-bottom"><strong>ТВОЙ МИР. ТВОЯ ПОДДЕРЖКА.</strong><span>GEOMETRY DASH</span></div></div>':plugin?'<div class="plugin-hero-card"><img src="./assets/tl-plugins-mark.svg" alt="Логотип TL Plugins"><div><strong>TL PLUGINS</strong><span>КАТАЛОГ И ПЛАГИНЫ EXTERAGRAM</span></div></div>':product.id==="other"?'<div class="general-project-list"><span class="side-card-kicker">ПОДДЕРЖКА ДРУГИХ ПРОЕКТОВ</span><div><img src="./assets/tl-plugins-mark.svg" alt=""><b>TL Plugins</b></div><div><img src="./assets/tl-gdps-logo.jpg" alt=""><b>TL GDPS</b></div></div>':`<div class="plugin-hero-card project-hero-card">${projectMark(product)}<div><strong>${esc(product.title)}</strong><span>${esc(product.code)}</span></div></div>`}</div>
     </section>
     <div class="form-layout">
       <form class="ticket-form" id="ticket-form">
@@ -182,7 +189,7 @@ async function openMine(){
 
 function renderConversation(ticket,role){
   currentTicket=ticket; currentRole=role;
-  const theme=products[ticket.productId]?.theme||"hub"; setTheme(theme);
+  const product=products[ticket.productId]||null; const theme=product?.theme||"hub"; setTheme(theme,product);
   const back=role==="support"?"?admin=1":"?requests=1";
   appRoot.innerHTML=`${header(theme,products[ticket.productId]||null)}<main class="conversation-shell"><a class="back-link" href="${back}">${icons.back}<span>${role==="support"?"Входящие заявки":"Мои обращения"}</span></a>
     <section class="conversation-heading"><div><span class="section-kicker">${esc(ticket.productName)} / ${esc(ticket.topic)}</span><h1>${esc(ticket.title)}</h1><p>Заявка ${esc(ticket.id)} <span>·</span> ${dateText(ticket.createdAt)}</p></div><span class="status-pill ${statusClass(ticket.status)}" id="conversation-status">${statusText(ticket.status)}</span></section>
