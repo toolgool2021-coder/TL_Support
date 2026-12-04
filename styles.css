@@ -448,19 +448,19 @@ body[data-theme="gdps"] .gdps-support-ribbon{display:flex;overflow:hidden;align-
 body[data-theme="gdps"] .gdps-support-ribbon span{color:#b9f582;font-size:16px}
 body[data-theme="gdps"] .route-footer{border-color:#d2d2d2;color:#626262}
 
-body[data-theme="nexora"]{color-scheme:dark;background:#08090d;color:#f4f4f7;--line:#ffffff1a;--muted:#a0a1ab;--route-accent:#c3b5ff;--input-bg:#11131a;--input-text:#f4f4f7;--input-placeholder:#898b96;--card-bg:#111219;--button-ink:#101014;font-family:Manrope,system-ui,sans-serif;background-image:radial-gradient(ellipse at 50% 0%,#a18bea0d,transparent 48%)}
-body[data-theme="nexora"] .project-topbar{background:#08090df2;border-color:#ffffff18}
-body[data-theme="nexora"] .project-header-mark,body[data-theme="nexora"] .side-project-mark{border-color:#ffffff21;background:#12131a}
+body[data-theme="nexora"]{color-scheme:dark;background:#080c15;color:#f0f4ff;--line:#adc4ff2a;--muted:#a0aec9;--route-accent:#8b9dff;--input-bg:#192337;--input-text:#f0f4ff;--input-placeholder:#95a3bb;--card-bg:#111927;--button-ink:#101528;font-family:Inter,system-ui,sans-serif;background-image:radial-gradient(ellipse 60% 55% at 2% -10%,#5270d038,transparent 78%),radial-gradient(ellipse 55% 60% at 100% 95%,#7d4ec030,transparent 78%)}
+body[data-theme="nexora"] .project-topbar{background:#080c15dd;border-color:#adc4ff24;backdrop-filter:blur(18px)}
+body[data-theme="nexora"] .project-header-mark,body[data-theme="nexora"] .side-project-mark{border-color:#adc4ff35;background:#192337}
 body[data-theme="nexora"] .support-shell{max-width:1080px}
-body[data-theme="nexora"] .support-hero{min-height:290px;border-color:#ffffff1a}
-body[data-theme="nexora"] .support-hero-copy h1{font-family:Manrope,system-ui,sans-serif;font-weight:750;letter-spacing:-.065em}
+body[data-theme="nexora"] .support-hero{min-height:290px;border-color:#adc4ff26}
+body[data-theme="nexora"] .support-hero-copy h1{font-family:Inter,system-ui,sans-serif;font-weight:750;letter-spacing:-.065em}
 body[data-theme="nexora"] .support-hero-art{min-height:210px}
-body[data-theme="nexora"] .project-hero-card{justify-content:center;border-color:#ffffff1a;border-radius:18px;background:linear-gradient(145deg,#14151b,#0f1015);box-shadow:0 18px 55px #0005}
-body[data-theme="nexora"] .project-hero-card>img{border:1px solid #ffffff20;border-radius:15px}
-body[data-theme="nexora"] .ticket-form,body[data-theme="nexora"] .side-project-card,body[data-theme="nexora"] .side-answer-card{padding:20px;border:1px solid #ffffff18;border-radius:16px;background:#101116}
-body[data-theme="nexora"] .field input,body[data-theme="nexora"] .field select,body[data-theme="nexora"] .field textarea{border-radius:11px;background:#15161c}
-body[data-theme="nexora"] .submit-button{border-radius:11px;background:#efeff3;border-color:#efeff3;color:#17171b}
-body[data-theme="nexora"] .route-footer{border-color:#ffffff18}
+body[data-theme="nexora"] .project-hero-card{justify-content:center;border-color:#adc4ff32;border-radius:20px;background:linear-gradient(145deg,#131b2bcc,#111927d9);box-shadow:0 20px 60px #0004}
+body[data-theme="nexora"] .project-hero-card>img{border:1px solid #ad8aff55;border-radius:15px;box-shadow:0 0 32px #8b9dff20}
+body[data-theme="nexora"] .ticket-form,body[data-theme="nexora"] .side-project-card,body[data-theme="nexora"] .side-answer-card{padding:20px;border:1px solid #adc4ff2b;border-radius:20px;background:#131b2bd1;box-shadow:0 16px 48px #0003}
+body[data-theme="nexora"] .field input,body[data-theme="nexora"] .field select,body[data-theme="nexora"] .field textarea{border-radius:12px;background:#192337}
+body[data-theme="nexora"] .submit-button{border-radius:12px;background:#8b9dff;border-color:#8b9dff;color:#101528}
+body[data-theme="nexora"] .route-footer{border-color:#adc4ff24}
 
 body[data-theme="nexora-ai"]{color-scheme:dark;background:#080b13;color:#edf2ff;--line:#b3c9f61c;--muted:#8a96b0;--route-accent:#87a6ff;--input-bg:#141b2a;--input-text:#edf2ff;--input-placeholder:#8994ab;--card-bg:#101520;--button-ink:#0a0d15;font-family:Manrope,system-ui,sans-serif;background-image:radial-gradient(ellipse at 78% 7%,#5365a51e,transparent 34%),radial-gradient(ellipse at 22% 94%,#643c9818,transparent 44%)}
 body[data-theme="nexora-ai"] .project-topbar{background:#0b1016d9;border-color:var(--line);backdrop-filter:blur(20px)}
