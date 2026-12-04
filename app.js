@@ -198,7 +198,7 @@ function renderConversation(ticket,role){
     <section class="conversation-heading"><div><span class="section-kicker">${esc(ticket.productName)} / ${esc(ticket.topic)}</span><h1>${esc(ticket.title)}</h1><p>Заявка ${esc(ticket.id)} <span>·</span> ${dateText(ticket.createdAt)}</p></div><span class="status-pill ${statusClass(ticket.status)}" id="conversation-status">${statusText(ticket.status)}</span></section>
     <div class="conversation-layout"><section class="thread-card"><div class="original-message"><div class="message-author"><span class="message-avatar customer-avatar">${esc((ticket.name||"Г")[0].toUpperCase())}</span><span><b>${esc(ticket.name||"Автор обращения")}</b><small>Исходное сообщение · ${dateText(ticket.createdAt)}</small></span></div><p>${esc(ticket.description)}</p>${ticket.productDetail?`<small class="thread-detail">${esc(ticket.productDetail)}</small>`:""}</div>
       <div class="thread-divider"><span>ПЕРЕПИСКА</span><i></i></div><div class="messages" id="messages"><div class="loading-row"><span class="boot-spinner"></span> Загружаю ответы…</div></div>
-      ${ticket.status==="closed"&&role==="customer"?'<div class="closed-note">Обращение закрыто. Если вопрос остался, создай новую заявку.</div>':'<form class="reply-form" id="reply-form"><label for="reply-text">'+(role==="support"?"Твой ответ":"Ответить поддержке")+'</label><textarea id="reply-text" name="text" required minlength="2" maxlength="3000" rows="3" placeholder="Напиши сообщение…"></textarea><div class="reply-bottom"><small>Не отправляй пароли и коды.</small><button class="submit-button" type="submit"><span>Отправить ответ</span>'+icons.arrow+'</button></div></form>'}</section>
+      ${ticket.status==="closed"&&role==="customer"?'<div class="closed-note">Обращение закрыто. Если вопрос остался, создай новую заявку.</div>':'<form class="reply-form" id="reply-form"><label for="reply-text">'+(role==="support"?"Твой ответ":"Ответить поддержке")+'</label><textarea id="reply-text" name="text" required minlength="2" maxlength="3000" rows="3" placeholder="Напиши сообщение…"></textarea><div class="reply-bottom"><small>Не отправляй пароли и коды.</small><button class="submit-button" type="submit"><span aria-live="polite">Отправить ответ</span>'+icons.arrow+'</button></div><div class="reply-status" id="reply-status" role="status" aria-live="polite" hidden></div></form>'}</section>
       <aside class="conversation-aside"><div class="conversation-project"><span class="section-kicker">ПРОЕКТ</span><strong>${esc(ticket.productName)}</strong><span>${esc(ticket.productDetail||ticket.productName)}</span></div>
       ${role==="support"?'<label class="field status-control"><span>Статус заявки</span><select id="status-select"><option value="new">Новая</option><option value="in_progress">В работе</option><option value="answered">Есть ответ</option><option value="closed">Закрыта</option></select></label>':'<div class="reply-note"><span class="answer-pulse"></span><p>Новые ответы появятся здесь автоматически, пока открыта эта страница.</p></div>'}
       ${ticket.contact?`<div class="contact-card"><span class="section-kicker">КОНТАКТ ИЗ ЗАЯВКИ</span><p>${esc(ticket.contact)}</p></div>`:""}</aside></div></main>`;
@@ -234,15 +234,16 @@ async function openConversation(id,role="customer"){
 }
 async function sendReply(event){
   event.preventDefault();const form=event.currentTarget;if(!form.reportValidity()||!currentTicket)return;
-  const input=form.elements.text,text=input.value.trim();if(text.length<2)return;const button=form.querySelector("button"),label=button.querySelector("span");button.disabled=true;button.classList.add("loading");button.setAttribute("aria-busy","true");label.textContent="Отправляем…";
+  const input=form.elements.text,text=input.value.trim();if(text.length<2)return;const button=form.querySelector("button"),label=button.querySelector("span"),status=document.querySelector("#reply-status");if(status)status.hidden=true;button.classList.remove("sent");button.disabled=true;button.classList.add("loading");button.setAttribute("aria-busy","true");label.textContent="Отправляем…";let sent=false;
   try{
     const user=auth.currentUser,messageRef=push(ref(db,`supportTickets/${currentTicket.id}/messages`));
     await set(messageRef,{senderUid:user.uid,senderRole:currentRole,text,createdAt:serverTimestamp()});
+    sent=true;button.classList.remove("loading");button.classList.add("sent");label.textContent="Отправлено";
     input.value="";
     if(currentRole==="support")await update(ref(db,`supportTickets/${currentTicket.id}`),{status:"answered"});
     else if(currentTicket.status==="answered"||currentTicket.status==="closed")await update(ref(db,`supportTickets/${currentTicket.id}`),{status:"new"});
-  }catch(error){console.error("Reply failed:",error);alert(firebaseErrorText(error));}
-  finally{button.disabled=false;button.classList.remove("loading");button.removeAttribute("aria-busy");label.textContent="Отправить ответ";}
+  }catch(error){console.error("Reply failed:",error);if(status){status.textContent=firebaseErrorText(error);status.hidden=false;status.classList.remove("status-enter");void status.offsetWidth;status.classList.add("status-enter");}}
+  finally{button.disabled=false;button.classList.remove("loading");button.removeAttribute("aria-busy");if(sent){window.setTimeout(()=>{if(!button.isConnected)return;button.classList.remove("sent");label.textContent="Отправить ответ";},1000);}else{button.classList.remove("sent");label.textContent="Отправить ответ";}}
 }
 
 function renderAdminLogin(errorText=""){

@@ -631,3 +631,59 @@ body[data-theme="answers"] .submit-button:hover{transform:translateY(-2px);box-s
 @keyframes status-pop{from{opacity:0;transform:translateY(-7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes success-pop{0%{opacity:0;transform:scale(.55)}70%{transform:scale(1.14)}100%{opacity:1;transform:scale(1)}}
 @keyframes divider-grow{from{transform:scaleX(.25);opacity:.3}to{transform:scaleX(1);opacity:1}}
+
+/* Ticket conversation: comfortable reading sizes and a consistent dark hub surface. */
+.conversation-heading p{font-size:13px;line-height:1.65}
+.conversation-heading .status-pill{font-size:12px;padding:7px 10px}
+.message-author{gap:11px}
+.message-author b{font-size:14px;line-height:1.35}
+.message-author small{font-size:12px;line-height:1.5}
+.message-avatar{width:36px;height:36px;font-size:11px}
+.original-message>p,.message-bubble>p{font-size:15px;line-height:1.7;overflow-wrap:anywhere}
+.thread-detail,.thread-divider,.empty-thread{font-size:12px;line-height:1.65}
+.reply-form>label{font-size:14px}
+.reply-form textarea{box-sizing:border-box;width:100%;max-width:100%;min-height:120px;padding:14px;border-radius:10px;font-size:16px;line-height:1.6;overflow-wrap:anywhere}
+.reply-bottom{align-items:center;flex-wrap:wrap;gap:12px}
+.reply-bottom small{font-size:12px;line-height:1.5}
+.reply-bottom .submit-button{min-height:48px;padding:0 16px;font-size:13px}
+.conversation-project strong{font-size:18px;line-height:1.3}
+.conversation-project>span:last-child,.contact-card p,.reply-note p{font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.status-control{color:var(--text,#eeece6)}
+.status-control .field span{font-size:13px}
+.status-control select{min-height:44px;font-size:14px}
+
+body[data-theme="hub"] .conversation-shell{color:#eeece6}
+body[data-theme="hub"] .conversation-project,
+body[data-theme="hub"] .contact-card,
+body[data-theme="hub"] .reply-note,
+body[data-theme="hub"] .status-control{background:#191a18;border-color:#302f2b;color:#eeece6}
+body[data-theme="hub"] .conversation-project>span:last-child,
+body[data-theme="hub"] .contact-card p,
+body[data-theme="hub"] .reply-note p,
+body[data-theme="hub"] .status-control .field span{color:#c1beb5}
+body[data-theme="hub"] .thread-card{background:#171816;border-color:#302f2b;color:#eeece6}
+body[data-theme="hub"] .original-message>p,
+body[data-theme="hub"] .message-bubble>p{color:#e1dfd8}
+body[data-theme="hub"] .message-author small{color:#aaa79f}
+body[data-theme="hub"] .message-bubble{background:#20211e;border-color:#383833;color:#eeece6}
+body[data-theme="hub"] .message-bubble.from-support{background:#241e1a;border-color:#614438}
+body[data-theme="hub"] .reply-form{border-color:#302f2b}
+body[data-theme="hub"] .reply-form textarea{background:#141513;border-color:#393833;color:#f1efe9}
+body[data-theme="hub"] .reply-form textarea::placeholder{color:#99968d}
+body[data-theme="hub"] .closed-note{border-color:#302f2b;color:#c8c4b9}
+body[data-theme="hub"] .status-pill{background:#24221e;border-color:#51473f;color:#d5d0c5}
+
+.submit-button.sent{gap:9px;box-shadow:0 0 0 4px color-mix(in srgb,var(--route-accent) 14%,transparent)}
+.submit-button.sent:before{content:"✓";width:21px;height:21px;flex:0 0 21px;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,currentColor 14%,transparent);font-size:13px;font-weight:800;animation:success-pop .42s cubic-bezier(.18,.8,.25,1.15) both}
+.reply-status{margin-top:12px;padding:12px 14px;border:1px solid #b764524d;border-radius:10px;background:#2a1e1b;color:#f0c0b2;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.reply-status[hidden]{display:none}
+.reply-status.status-enter{transform-origin:top center;animation:status-pop .4s cubic-bezier(.18,.8,.25,1.18) both}
+body[data-theme="plugins"] .reply-status{background:#2a1d19;border-color:#7b4738;color:#f3c2b2}
+body[data-theme="gdps"] .reply-status{background:#fff4f1;border-color:#d8a89e;color:#692d24}
+@media(max-width:540px){
+  .conversation-layout{gap:14px}
+  .thread-card{padding:16px}
+  .reply-bottom .submit-button{width:100%;min-height:50px}
+  .reply-bottom small{width:100%}
+  .conversation-aside{gap:9px}
+}
