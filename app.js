@@ -20,7 +20,7 @@ const products = {
   nexora_ai: { id:"nexora_ai", title:"NEXORA AI", code:"NEXORA AI / SUPPORT", description:"Справочный ИИ-помощник экосистемы NEXORA", url:"https://tlnexora-ai.duckdns.org/", logo:"https://tlnexora.duckdns.org/image/icon.png", accent:"#87a6ff", topics:["Не работает ответ","Проблема с интерфейсом","Вопрос по возможностям","Идея или предложение","Другое"], detailLabel:"Вопрос или тема", detailPlaceholder:"Например, ответ на вопрос о правилах", theme:"nexora-ai", eyebrow:"NEXORA INTELLIGENCE // SUPPORT" },
   tlschool: { id:"tlschool", title:"TL School", code:"TL SCHOOL / SUPPORT", description:"Расписание, звонки и учебные инструменты", url:"https://tlschool.duckdns.org/", logo:"./assets/tlschool-mark.svg", accent:"#b9f582", topics:["Ошибка в расписании","Не работает таймер","Проблема с отображением","Вопрос по функциям","Идея или предложение","Другое"], detailLabel:"Раздел или устройство", detailPlaceholder:"Например, расписание на Android", theme:"school", eyebrow:"TL SCHEDULES // SUPPORT" },
   tlwebsite: { id:"tlwebsite", title:"TL Website", code:"TOOLGOOL.SITE / SUPPORT", description:"Личный сайт Toolgool и переходы к проектам", url:"https://toolgool.site/", logo:"https://toolgool.site/images/icon.jpg", accent:"#c3fb65", topics:["Ссылка не работает","Проблема с отображением","Не открывается раздел","Вопрос по сайту","Другое"], detailLabel:"Страница или ссылка", detailPlaceholder:"Например, раздел проектов", theme:"website", eyebrow:"PERSONAL SPACE // SUPPORT" },
-  answers: { id:"answers", title:"TL Answers", code:"TL ANSWERS / SUPPORT", description:"Учебная платформа класса и материалы", url:"https://answers.toolgool.site/", logo:"", accent:"#9185ff", topics:["Не получается войти","Проблема с материалом","Ошибка или сбой","Вопрос по функциям","Другое"], detailLabel:"Раздел или материал", detailPlaceholder:"Например, вход или публикация", theme:"answers", eyebrow:"CLASS HUB // TL ANSWERS" },
+  answers: { id:"answers", title:"TL Answers", brandLabel:"ПРОСТРАНСТВО КЛАССА", code:"TL ANSWERS / SUPPORT", description:"Учебные материалы и общение класса в одном месте", url:"https://answers.toolgool.site/", logo:"", accent:"#c3fb65", topics:["Не получается войти","Проблема с материалом","Ошибка или сбой","Вопрос по функциям","Другое"], detailLabel:"Раздел или материал", detailPlaceholder:"Например, вход или публикация", theme:"answers", eyebrow:"TL / CLASS WORKSPACE" },
   other: { id:"other", title:"Другие проекты", code:"TL / SUPPORT", description:"Общий вопрос или помощь по другому проекту Toolgool", url:"", accent:"#c65b38", topics:["Ошибка или сбой","Вопрос по проекту","Идея или предложение","Другое"], detailLabel:"Какой проект?", detailPlaceholder:"Напиши название проекта", theme:"hub", eyebrow:"ОБЩАЯ ПОДДЕРЖКА // TOOLGOOL" }
 };
 const ADMIN_UID = "Ry9R5dDIfFVkVDXHPoKNun6MZTi2";
@@ -67,7 +67,7 @@ function header(theme="hub", product=null) {
     : theme==="plugins"
       ? '<img class="plugin-brand-mark" src="./assets/tl-plugins-mark.svg" alt="" width="34" height="34"><span>TL<span class="brand-dot">.</span> PLUGINS <small>SUPPORT</small></span>'
       : branded
-        ? `<span class="project-header-mark">${projectMark(product)}</span><span class="project-header-name">${esc(product.title)} <small>SUPPORT</small></span>`
+        ? `${product.logo?`<span class="project-header-mark">${projectMark(product)}</span>`:""}<span class="project-header-name">${esc(product.brandLabel||product.title)} <small>${esc(product.id==="answers"?"TL ANSWERS · SUPPORT":"SUPPORT")}</small></span>`
         : '<span>TOOLGOOL <small>SUPPORT STUDIO</small></span>';
   const cls=gdps?"site-header gdps-header":theme==="plugins"?"topbar plugin-topbar":branded?`topbar project-topbar theme-${theme}`:"topbar hub-topbar";
   return `<header class="${cls}"><a class="brand" href="./" aria-label="Центр поддержки">${brand}</a><nav class="header-actions" aria-label="Навигация">${product?.url?`<a class="site-link" href="${product.url}" target="_blank" rel="noopener noreferrer"><span>Открыть проект</span>${icons.external}</a>`:""}<a class="inbox-link" href="?requests=1"><span>Мои обращения</span></a></nav></header>`;
@@ -114,10 +114,10 @@ function renderForm(product){
   <main class="support-shell ${plugin?"plugin-shell":""} ${gdps?"gdps-shell":"hub-shell"}">
     <a class="back-link" href="./">${icons.back}<span>Все направления</span></a>
     <section class="support-hero route-hero route-${esc(product.id)}"><div class="support-hero-copy"><div class="support-eyebrow"><span class="live-dot"></span>${esc(product.eyebrow)} <span class="hero-id">/ 001</span></div>
-      <h1>${plugin?'<span class="plugin-word">Plugins</span><span class="plugin-dot">.</span>':gdps?'ТВОЙ МИР.<br><span class="gdps-title-accent">ТВОЯ ПОДДЕРЖКА.</span>':product.id==="other"?'Общий<br><em>вопрос.</em>':`${esc(product.title)}<br><em>поддержка.</em>`}</h1>
+      <h1>${plugin?'<span class="plugin-word">Plugins</span><span class="plugin-dot">.</span>':gdps?'ТВОЙ МИР.<br><span class="gdps-title-accent">ТВОЯ ПОДДЕРЖКА.</span>':product.id==="other"?'Общий<br><em>вопрос.</em>':product.id==="answers"?'Нужна<br><em>помощь?</em>':`${esc(product.title)}<br><em>поддержка.</em>`}</h1>
       <p>${esc(product.description)}. Опиши ситуацию, и обращение появится в системе поддержки.</p>
     </div>
-    <div class="support-hero-art" aria-label="${esc(product.title)}">${gdps?'<div class="gdps-hero-card"><div class="gdps-hero-card-top"><span>TL / GDPS</span><span>PLAYER SUPPORT</span></div><img src="./assets/tl-gdps-logo.jpg" alt="Официальный логотип TL GDPS"><div class="gdps-hero-card-bottom"><strong>ТВОЙ МИР. ТВОЯ ПОДДЕРЖКА.</strong><span>GEOMETRY DASH</span></div></div>':plugin?'<div class="plugin-hero-card"><img src="./assets/tl-plugins-mark.svg" alt="Логотип TL Plugins"><div><strong>TL PLUGINS</strong><span>КАТАЛОГ И ПЛАГИНЫ EXTERAGRAM</span></div></div>':product.id==="other"?'<div class="general-project-list"><span class="side-card-kicker">ПОДДЕРЖКА ДРУГИХ ПРОЕКТОВ</span><div><img src="./assets/tl-plugins-mark.svg" alt=""><b>TL Plugins</b></div><div><img src="./assets/tl-gdps-logo.jpg" alt=""><b>TL GDPS</b></div></div>':`<div class="plugin-hero-card project-hero-card">${projectMark(product)}<div><strong>${esc(product.title)}</strong><span>${esc(product.code)}</span></div></div>`}</div>
+    <div class="support-hero-art" aria-label="${esc(product.title)}">${product.id==="answers"?'<div class="answers-hero-card"><span class="answers-card-kicker">TL / CLASS WORKSPACE</span><strong>Помощь по учебному пространству</strong><p>Материалы, вход и общение класса</p><span class="answers-card-status"><i></i> НОВОЕ ОБРАЩЕНИЕ</span></div>':gdps?'<div class="gdps-hero-card"><div class="gdps-hero-card-top"><span>TL / GDPS</span><span>PLAYER SUPPORT</span></div><img src="./assets/tl-gdps-logo.jpg" alt="Официальный логотип TL GDPS"><div class="gdps-hero-card-bottom"><strong>ТВОЙ МИР. ТВОЯ ПОДДЕРЖКА.</strong><span>GEOMETRY DASH</span></div></div>':plugin?'<div class="plugin-hero-card"><img src="./assets/tl-plugins-mark.svg" alt="Логотип TL Plugins"><div><strong>TL PLUGINS</strong><span>КАТАЛОГ И ПЛАГИНЫ EXTERAGRAM</span></div></div>':product.id==="other"?'<div class="general-project-list"><span class="side-card-kicker">ПОДДЕРЖКА ДРУГИХ ПРОЕКТОВ</span><div><img src="./assets/tl-plugins-mark.svg" alt=""><b>TL Plugins</b></div><div><img src="./assets/tl-gdps-logo.jpg" alt=""><b>TL GDPS</b></div></div>':`<div class="plugin-hero-card project-hero-card">${projectMark(product)}<div><strong>${esc(product.title)}</strong><span>${esc(product.code)}</span></div></div>`}</div>
     </section>
     ${gdps?'<div class="gdps-support-ribbon"><span>✳</span> CREATE YOUR WORLD <span>✳</span> PLAYER SUPPORT <span>✳</span> TL GDPS <span>✳</span> CREATE YOUR WORLD</div>':""}
     <div class="form-layout">
@@ -147,7 +147,7 @@ function setFormStatus(message,type="error",ticketId=""){
   const box=document.querySelector("#form-status"); if(!box)return;
   box.className=`form-status ${type}`;
   box.innerHTML=esc(message)+(ticketId?`<a class="ticket-open-link" href="?ticket=${encodeURIComponent(ticketId)}">Открыть заявку ${icons.arrow}</a><span class="ticket-code">НОМЕР: ${esc(ticketId)}</span>`:"");
-  box.hidden=false; box.scrollIntoView({behavior:"smooth",block:"nearest"});
+  box.hidden=false; box.classList.remove("status-enter"); void box.offsetWidth; box.classList.add("status-enter"); box.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});
 }
 async function ensureCustomer(){
   if(!auth||!db)throw new Error("firebase-not-ready");
@@ -159,7 +159,7 @@ async function ensureCustomer(){
 async function submitTicket(event,product){
   event.preventDefault(); const form=event.currentTarget; if(!form.reportValidity())return;
   const button=form.querySelector(".submit-button"), data=new FormData(form);
-  button.disabled=true; button.classList.add("loading"); button.querySelector("span").textContent="Сохраняю обращение…";
+  button.disabled=true; button.classList.add("loading"); button.setAttribute("aria-busy","true"); button.querySelector("span").textContent="Отправляем обращение…";
   try{
     const user=await ensureCustomer(), ticketRef=push(ref(db,"supportTickets"));
     await set(ticketRef,{ownerUid:user.uid,productId:product.id,productName:product.title,productDetail:String(data.get("productDetail")||"").trim(),topic:String(data.get("topic")||""),title:String(data.get("title")||"").trim(),description:String(data.get("description")||"").trim(),name:String(data.get("name")||"").trim(),contact:String(data.get("contact")||"").trim(),pageUrl:location.href.slice(0,500),userAgent:navigator.userAgent.slice(0,300),status:"new",createdAt:serverTimestamp()});
@@ -168,7 +168,7 @@ async function submitTicket(event,product){
     console.error("Ticket submit failed:",error);
     const msg=firebaseErrorText(error,"anonymous");
     setFormStatus(msg);
-  }finally{button.disabled=false;button.classList.remove("loading");button.querySelector("span").textContent="Отправить обращение";}
+  }finally{button.disabled=false;button.classList.remove("loading");button.removeAttribute("aria-busy");button.querySelector("span").textContent="Отправить обращение";}
 }
 
 function renderNotice(title,text,back="?requests=1"){
@@ -203,9 +203,15 @@ function renderConversation(ticket,role){
       ${role==="support"?'<label class="field status-control"><span>Статус заявки</span><select id="status-select"><option value="new">Новая</option><option value="in_progress">В работе</option><option value="answered">Есть ответ</option><option value="closed">Закрыта</option></select></label>':'<div class="reply-note"><span class="answer-pulse"></span><p>Новые ответы появятся здесь автоматически, пока открыта эта страница.</p></div>'}
       ${ticket.contact?`<div class="contact-card"><span class="section-kicker">КОНТАКТ ИЗ ЗАЯВКИ</span><p>${esc(ticket.contact)}</p></div>`:""}</aside></div></main>`;
   messagesOff?.();
+  const seenMessageIds=new Set(); let initialMessageSnapshot=true;
   messagesOff=onValue(ref(db,`supportTickets/${ticket.id}/messages`),snapshot=>{
     const host=document.querySelector("#messages");if(!host)return;const items=[];snapshot.forEach(child=>items.push({id:child.key,...child.val()}));items.sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0));
-    host.innerHTML=items.length?items.map(m=>`<article class="message-bubble ${m.senderRole==="support"?"from-support":"from-customer"}"><div class="message-author"><span class="message-avatar ${m.senderRole==="support"?"support-avatar":"customer-avatar"}">${m.senderRole==="support"?"TL":esc((ticket.name||"Г")[0].toUpperCase())}</span><span><b>${m.senderRole==="support"?"Поддержка":esc(ticket.name||"Ты")}</b><small>${dateText(m.createdAt)}</small></span></div><p>${esc(m.text)}</p></article>`).join(""):'<div class="empty-thread">Пока нет ответов. Напиши сообщение ниже, если нужно дополнить обращение.</div>';
+    const newItems=items.filter(m=>!seenMessageIds.has(m.id));
+    const viewportNearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<120;
+    host.innerHTML=items.length?items.map((m,index)=>{const entering=!initialMessageSnapshot&&!seenMessageIds.has(m.id),initial=initialMessageSnapshot?" message-enter":"",arrival=entering?" message-arrival":"";return `<article class="message-bubble ${m.senderRole==="support"?"from-support":"from-customer"}${initial}${arrival}"${initial?` style="--message-index:${Math.min(index,5)}"`:""}><div class="message-author"><span class="message-avatar ${m.senderRole==="support"?"support-avatar":"customer-avatar"}">${m.senderRole==="support"?"TL":esc((ticket.name||"Г")[0].toUpperCase())}</span><span><b>${m.senderRole==="support"?"Поддержка":esc(ticket.name||"Ты")}</b><small>${dateText(m.createdAt)}</small></span></div><p>${esc(m.text)}</p></article>`}).join(""):'<div class="empty-thread">Пока нет ответов. Напиши сообщение ниже, если нужно дополнить обращение.</div>';
+    items.forEach(m=>seenMessageIds.add(m.id));
+    if(initialMessageSnapshot){requestAnimationFrame(()=>{host.scrollTop=host.scrollHeight});initialMessageSnapshot=false;}
+    else if(newItems.length&&viewportNearBottom){requestAnimationFrame(()=>host.scrollTo({top:host.scrollHeight,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}));}
   },error=>{console.error("Message listener failed:",error);const host=document.querySelector("#messages");if(host)host.innerHTML=`<div class="empty-thread">${esc(firebaseErrorText(error))}</div>`;});
   document.querySelector("#reply-form")?.addEventListener("submit",sendReply);
   const statusSelect=document.querySelector("#status-select");
@@ -228,7 +234,7 @@ async function openConversation(id,role="customer"){
 }
 async function sendReply(event){
   event.preventDefault();const form=event.currentTarget;if(!form.reportValidity()||!currentTicket)return;
-  const input=form.elements.text,text=input.value.trim();if(text.length<2)return;const button=form.querySelector("button");button.disabled=true;
+  const input=form.elements.text,text=input.value.trim();if(text.length<2)return;const button=form.querySelector("button"),label=button.querySelector("span");button.disabled=true;button.classList.add("loading");button.setAttribute("aria-busy","true");label.textContent="Отправляем…";
   try{
     const user=auth.currentUser,messageRef=push(ref(db,`supportTickets/${currentTicket.id}/messages`));
     await set(messageRef,{senderUid:user.uid,senderRole:currentRole,text,createdAt:serverTimestamp()});
@@ -236,7 +242,7 @@ async function sendReply(event){
     if(currentRole==="support")await update(ref(db,`supportTickets/${currentTicket.id}`),{status:"answered"});
     else if(currentTicket.status==="answered"||currentTicket.status==="closed")await update(ref(db,`supportTickets/${currentTicket.id}`),{status:"new"});
   }catch(error){console.error("Reply failed:",error);alert(firebaseErrorText(error));}
-  finally{button.disabled=false;}
+  finally{button.disabled=false;button.classList.remove("loading");button.removeAttribute("aria-busy");label.textContent="Отправить ответ";}
 }
 
 function renderAdminLogin(errorText=""){
