@@ -20,6 +20,13 @@
 </head>
 <body data-theme="hub">
   <div id="app"><div class="boot"><span class="boot-spinner"></span> Загружаю центр поддержки…</div></div>
+  <aside class="browser-notice" id="browser-notice" role="dialog" aria-modal="true" aria-labelledby="browser-notice-title">
+    <div class="browser-notice-card"><span class="notice-mark">↗</span><div class="notice-kicker">ВАЖНО ДЛЯ РАБОТЫ САЙТА</div><h2 id="browser-notice-title">Открой сайт в оригинальном браузере</h2><p>Используйте Chrome, Firefox, Яндекс Браузер или другой полноценный браузер. Во встроенном браузере Telegram некоторые функции могут работать некорректно.</p><div class="notice-actions"><button id="notice-copy" type="button" class="notice-secondary">Скопировать ссылку</button><button id="notice-close" type="button" class="primary-button">Понятно, продолжить</button></div></div>
+  </aside>
+  <script>
+    document.querySelector("#notice-close").addEventListener("click", () => document.querySelector("#browser-notice").remove());
+    document.querySelector("#notice-copy").addEventListener("click", async event => { try { await navigator.clipboard.writeText(location.href); event.currentTarget.textContent = "Ссылка скопирована"; } catch { event.currentTarget.textContent = location.href; } });
+  </script>
   <script>
     window.setTimeout(() => {
       const root = document.querySelector("#app");

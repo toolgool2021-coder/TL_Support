@@ -1,7 +1,7 @@
 import { firebaseConfig } from "./firebase-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getDatabase, ref, push, set, get, update, query, orderByChild, equalTo, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import { getDatabase, ref, push, set, get, update, remove, query, orderByChild, equalTo, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
 const firebaseRequiredKeys = ["apiKey", "authDomain", "databaseURL", "projectId", "appId"];
 const firebaseMissingKeys = firebaseRequiredKeys.filter(key => typeof firebaseConfig?.[key] !== "string" || !firebaseConfig[key].trim());
@@ -254,7 +254,7 @@ function renderAdminLogin(errorText=""){
     try{
       const credentials=await signInWithEmailAndPassword(auth,form.elements.email.value.trim(),form.elements.password.value);
       if(credentials.user.uid!==ADMIN_UID){await signOut(auth);throw new Error("Этот Firebase-аккаунт не совпадает с UID администратора.");}
-      openAdminInbox();
+      openAdmin();
     }catch(error){console.error("Admin login failed:",error);box.textContent=error.message?.startsWith("Этот Firebase-аккаунт")?error.message:firebaseErrorText(error,"admin");box.hidden=false;}
     finally{button.disabled=false;}
   });
@@ -266,18 +266,51 @@ async function openAdmin(){
   const user=auth.currentUser;if(!user||user.isAnonymous){renderAdminLogin();return;}
   try{
     if(user.uid!==ADMIN_UID){await signOut(auth);renderAdminLogin("Вошёл другой Firebase-аккаунт. Используй email, связанный с указанным UID администратора.");return;}
-    const id=new URLSearchParams(location.search).get("ticket");if(id)await openConversation(id,"support");else openAdminInbox();
+    const currentParams=new URLSearchParams(location.search);const id=currentParams.get("ticket");if(id)await openConversation(id,"support");else if(currentParams.get("section")==="reviews")openAdminReviews(currentParams.get("edit")||"");else openAdminInbox();
   }catch(error){console.error("Admin role check failed:",error);renderAdminLogin(firebaseErrorText(error,"admin"));}
 }
 function openAdminInbox(){
   setTheme("hub");
-  appRoot.innerHTML=`${header()}<main class="workspace-shell admin-workspace"><div class="admin-title-row"><div><span class="section-kicker">ЗАКРЫТАЯ ЗОНА / TL SUPPORT</span><h1>Входящие<span>.</span></h1><p>Открой заявку, чтобы ответить и обновить её статус.</p></div><button id="admin-logout" class="logout-button">Выйти</button></div><div class="admin-filter-row"><span>ПОСЛЕДНИЕ ОБРАЩЕНИЯ</span><span id="admin-count">ЗАГРУЗКА…</span></div><div id="admin-ticket-list" class="ticket-list"><div class="loading-row"><span class="boot-spinner"></span> Загружаю заявки…</div></div></main>`;
+  appRoot.innerHTML=`${header()}<main class="workspace-shell admin-workspace"><div class="admin-title-row"><div><span class="section-kicker">ЗАКРЫТАЯ ЗОНА / TL SUPPORT</span><h1>Входящие<span>.</span></h1><p>Открой заявку, чтобы ответить и обновить её статус.</p></div><button id="admin-logout" class="logout-button">Выйти</button></div><nav class="support-admin-tabs"><a class="active" href="?admin=1">Входящие</a><a href="?admin=1&section=reviews">Отзывы сообщества <span>↗</span></a></nav><div class="admin-filter-row"><span>ПОСЛЕДНИЕ ОБРАЩЕНИЯ</span><span id="admin-count">ЗАГРУЗКА…</span></div><div id="admin-ticket-list" class="ticket-list"><div class="loading-row"><span class="boot-spinner"></span> Загружаю заявки…</div></div></main>`;
   document.querySelector("#admin-logout").addEventListener("click",async()=>{await signOut(auth);location.href="./";});
   liveOff?.();liveOff=onValue(ref(db,"supportTickets"),snapshot=>{
     const list=document.querySelector("#admin-ticket-list");if(!list)return;const items=[];snapshot.forEach(child=>items.push({id:child.key,...child.val()}));items.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
     document.querySelector("#admin-count").textContent=`${items.length} ЗАЯВОК`;
     list.innerHTML=items.length?items.map(t=>`<a class="ticket-row admin-ticket-row" href="?admin=1&ticket=${encodeURIComponent(t.id)}"><span class="ticket-row-mark">${projectMark(products[t.productId]||products.other)}</span><span class="ticket-row-main"><small>${esc(t.productName)} · ${esc(t.topic)} · ${esc(t.name||"без имени")}</small><strong>${esc(t.title)}</strong><span>${dateText(t.createdAt)} · ${esc(t.contact||"контакт не указан")}</span></span><span class="status-pill ${statusClass(t.status)}">${statusText(t.status)}</span>${icons.arrow}</a>`).join(""):'<div class="empty-state">Пока обращений нет.</div>';
   },error=>{console.error("Admin inbox failed:",error);const list=document.querySelector("#admin-ticket-list");if(list)list.innerHTML=`<div class="empty-state">${esc(firebaseErrorText(error))}</div>`;});
+}
+
+let reviewAdminOff=null;
+function openAdminReviews(editId=""){
+  setTheme("hub");
+  const reviewsRef=ref(db,"publicReviews");
+  reviewAdminOff?.();
+  appRoot.innerHTML=`${header()}<main class="workspace-shell admin-workspace review-admin-workspace"><div class="admin-title-row"><div><span class="section-kicker">ЗАКРЫТАЯ ЗОНА / TL SUPPORT</span><h1>Отзывы<span>.</span></h1><p>Добавляй отзывы для TL Reviews и указывай ссылку для связи с их авторами.</p></div><button id="admin-logout" class="logout-button">Выйти</button></div><nav class="support-admin-tabs"><a href="?admin=1">Входящие</a><a class="active" href="?admin=1&section=reviews">Отзывы сообщества <span>↗</span></a></nav><div class="review-admin-layout"><section class="review-admin-editor"><div class="admin-filter-row"><span id="review-form-heading">${editId?"ИЗМЕНИТЬ ОТЗЫВ":"НОВЫЙ ОТЗЫВ"}</span><span>TL REVIEWS</span></div><form id="support-review-form" class="support-review-form"><label class="field"><span>Имя или ник</span><input name="name" maxlength="50" required placeholder="Например, Toolgool"></label><label class="field"><span>Проект</span><input name="project" maxlength="40" required placeholder="Например, TL Plugins"></label><label class="field"><span>Заголовок</span><input name="title" maxlength="80" required placeholder="Коротко о впечатлении"></label><label class="field"><span>Оценка</span><select name="rating"><option value="5">5 из 5</option><option value="4">4 из 5</option><option value="3">3 из 5</option><option value="2">2 из 5</option><option value="1">1 из 5</option></select></label><label class="field support-review-wide"><span>Текст отзыва</span><textarea name="text" maxlength="1200" minlength="8" required placeholder="Текст отзыва"></textarea></label><label class="field support-review-wide"><span>Ссылка для связи с автором</span><input name="contactUrl" type="url" maxlength="500" placeholder="https://t.me/username"><small>Ссылка появится в карточке отзыва на TL Reviews.</small></label><div class="support-review-error" id="support-review-error" role="status" hidden></div><div class="support-review-actions"><button class="submit-button" type="submit"><span>${editId?"Сохранить изменения":"Опубликовать отзыв"}</span>${icons.arrow}</button>${editId?'<button id="cancel-review-edit" class="logout-button" type="button">Отмена</button>':''}</div></form></section><section class="review-admin-list-section"><div class="admin-filter-row"><span>ОПУБЛИКОВАННЫЕ ОТЗЫВЫ</span><span id="review-admin-count">…</span></div><div id="support-review-list" class="support-review-list"><div class="loading-row"><span class="boot-spinner"></span> Загружаю отзывы…</div></div></section></div></main>`;
+  document.querySelector("#admin-logout").addEventListener("click",async()=>{await signOut(auth);location.href="./";});
+  document.querySelector("#cancel-review-edit")?.addEventListener("click",()=>location.href="?admin=1&section=reviews");
+  document.querySelector("#support-review-form").addEventListener("submit",saveSupportReview);
+  reviewAdminOff=onValue(reviewsRef,snapshot=>{
+    const data=snapshot.val()||{};const list=Object.entries(data).map(([id,item])=>({id,...item})).sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
+    const count=document.querySelector("#review-admin-count"),host=document.querySelector("#support-review-list");if(!host)return;
+    if(count)count.textContent=`${list.length} ОТЗЫВОВ`;
+    const selected=list.find(item=>item.id===editId);
+    if(editId&&selected&&!document.querySelector("#support-review-form").dataset.loaded){const form=document.querySelector("#support-review-form");for(const key of ["name","project","title","text","contactUrl"])form.elements[key].value=selected[key]||"";form.elements.rating.value=String(selected.rating||5);form.dataset.loaded="1";}
+    host.innerHTML=list.length?list.map(item=>`<article class="support-review-row"><div class="support-review-copy"><strong>${esc(item.title||"Отзыв")}</strong><span>${esc(item.name||"Автор")} · ${esc(item.project||"Toolgool")}</span><small>${item.contactUrl?`Связь: ${esc(item.contactUrl)}`:"Ссылка на автора не добавлена"}</small></div><div class="support-review-row-actions"><a class="logout-button" href="?admin=1&section=reviews&edit=${encodeURIComponent(item.id)}">Изменить</a><button class="support-review-delete" data-remove-review="${esc(item.id)}">Удалить</button></div></article>`).join(""):'<div class="empty-state">Пока отзывов нет. Добавь первый отзыв в форме.</div>';
+    host.querySelectorAll("[data-remove-review]").forEach(button=>button.addEventListener("click",()=>deleteSupportReview(button.dataset.removeReview)));
+  },error=>{console.error("Review manager failed",error);const host=document.querySelector("#support-review-list");if(host)host.innerHTML=`<div class="empty-state">${esc(firebaseErrorText(error))}</div>`;});
+}
+function validReviewLink(value){try{const url=new URL(String(value||""));return ["http:","https:"].includes(url.protocol)?url.href:"";}catch{return "";}}
+async function saveSupportReview(event){
+  event.preventDefault();const form=event.currentTarget,data=new FormData(form),error=document.querySelector("#support-review-error");
+  const contactUrl=String(data.get("contactUrl")||"").trim();if(contactUrl&&!validReviewLink(contactUrl)){error.textContent="Ссылка должна начинаться с http:// или https://";error.hidden=false;return;}
+  const editId=new URLSearchParams(location.search).get("edit");const payload={name:String(data.get("name")||"").trim(),project:String(data.get("project")||"").trim(),title:String(data.get("title")||"").trim(),text:String(data.get("text")||"").trim(),rating:Number(data.get("rating")||5),contactUrl,updatedAt:serverTimestamp()};
+  try{if(editId)await update(ref(db,`publicReviews/${editId}`),payload);else{const reviewRef=push(ref(db,"publicReviews"));await set(reviewRef,{...payload,createdAt:serverTimestamp()});}location.href="?admin=1&section=reviews";}
+  catch(e){console.error("Review save failed",e);error.textContent="Не удалось сохранить. Проверь правила Firebase из database.rules.json.";error.hidden=false;}
+}
+async function deleteSupportReview(id){
+  if(!confirm("Удалить этот отзыв? Это действие нельзя отменить."))return;
+  try{await remove(ref(db,`publicReviews/${id}`));await remove(ref(db,`reviewVotes/${id}`));}
+  catch(e){console.error("Review delete failed",e);alert("Не удалось удалить отзыв. Проверь правила Firebase.");}
 }
 
 if(requestedTicket){
