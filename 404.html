@@ -63,8 +63,7 @@
     @keyframes map-drift{to{transform:rotate(-7deg) translateY(-3%)}}
     @keyframes light-sweep{0%,65%{transform:translateX(-100%)}90%,100%{transform:translateX(100%)}}
     @media(max-width:740px){body{padding:12px}.shell{min-height:calc(100svh - 24px);border-radius:21px}.topbar,.footer{padding:18px 20px}.content{grid-template-columns:1fr;gap:2px;padding:30px 24px 25px}.map{grid-row:1;min-height:215px}.map-frame{width:min(52vw,205px)}.route{width:220px;height:190px}.pin{width:122px;height:122px}.pin-icon{width:39px;height:49px}.tag-a{right:2%;top:6%}.tag-b{left:1%;bottom:5%}h1{font-size:clamp(38px,10vw,54px)}.body-copy{font-size:14px;margin:15px 0 23px}.button{flex:1 1 165px}.footer-note{font-size:8px}}
-    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
-  </style>
+    @media(prefers-reduced-motion:reduce){.map-drift,.orbit,.orbit-reverse,.route-node,.frame-turn,.pin-float,.label-float{animation-duration:12s!important}.core-pulse,.signal,.star-twinkle,.sheen,.light-sweep{animation-duration:5s!important}}</style>
 </head>
 <body>
   <main class="shell">
