@@ -1,5 +1,5 @@
 import { firebaseConfig } from "./firebase-config.js";
-import { firebaseConfig as reviewsFirebaseConfig } from "./firebase-reviews-config.js?v=2";
+import { firebaseConfig as reviewsFirebaseConfig } from "./firebase-reviews-config.js?v=3";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getDatabase, ref, push, set, get, update, remove, query, orderByChild, equalTo, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
