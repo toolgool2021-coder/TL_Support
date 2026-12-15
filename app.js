@@ -1,4 +1,5 @@
 import { firebaseConfig } from "./firebase-config.js";
+import { firebaseConfig as reviewsFirebaseConfig } from "./firebase-reviews-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getDatabase, ref, push, set, get, update, remove, query, orderByChild, equalTo, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
@@ -7,10 +8,22 @@ const firebaseRequiredKeys = ["apiKey", "authDomain", "databaseURL", "projectId"
 const firebaseMissingKeys = firebaseRequiredKeys.filter(key => typeof firebaseConfig?.[key] !== "string" || !firebaseConfig[key].trim());
 const firebaseReady = firebaseMissingKeys.length === 0;
 let auth = null, db = null, authInitialPromise = Promise.resolve(null), firebaseInitError = null;
+let reviewAuth = null, reviewDb = null, reviewAuthInitialPromise = Promise.resolve(null), reviewInitError = null;
 if (!firebaseReady) firebaseInitError = new Error(`Missing Firebase Web app fields: ${firebaseMissingKeys.join(", ")}`);
 if (firebaseReady) {
   try { const app = initializeApp(firebaseConfig); auth = getAuth(app); db = getDatabase(app); authInitialPromise = new Promise(resolve => { const unsubscribe = onAuthStateChanged(auth, user => { unsubscribe(); resolve(user); }); }); }
   catch (error) { firebaseInitError = error; console.error("Firebase initialization failed", error); }
+}
+try {
+  const reviewsApp = initializeApp(reviewsFirebaseConfig, "tl-reviews-admin");
+  reviewAuth = getAuth(reviewsApp);
+  reviewDb = getDatabase(reviewsApp);
+  reviewAuthInitialPromise = new Promise(resolve => {
+    const unsubscribe = onAuthStateChanged(reviewAuth, user => { unsubscribe(); resolve(user); });
+  });
+} catch (error) {
+  reviewInitError = error;
+  console.error("TL Reviews Firebase initialization failed", error);
 }
 
 const products = {
@@ -24,6 +37,7 @@ const products = {
   other: { id:"other", title:"Другие проекты", code:"TL / SUPPORT", description:"Общий вопрос или помощь по другому проекту Toolgool", url:"", accent:"#c65b38", topics:["Ошибка или сбой","Вопрос по проекту","Идея или предложение","Другое"], detailLabel:"Какой проект?", detailPlaceholder:"Напиши название проекта", theme:"hub", eyebrow:"ОБЩАЯ ПОДДЕРЖКА // TOOLGOOL" }
 };
 const ADMIN_UID = "Ry9R5dDIfFVkVDXHPoKNun6MZTi2";
+const REVIEW_ADMIN_UID = "Ec3x4NJPz2UrstMyKoAMvKZACYy1";
 const appRoot = document.querySelector("#app");
 const params = new URLSearchParams(location.search);
 const requestedProduct = params.get("product")?.toLowerCase();
@@ -281,18 +295,42 @@ function openAdminInbox(){
 }
 
 let reviewAdminOff=null, reviewQueueOff=null, reviewInvitesOff=null, reviewQueueData={}, reviewInviteData={};
-function openAdminReviews(editId=""){
+async function openAdminReviews(editId=""){
+  await reviewAuthInitialPromise;
   setTheme("hub");
+  if(!reviewAuth||!reviewDb){
+    renderNotice("Firebase отзывов не подключён","Проверь Web-конфигурацию отдельного проекта TL Reviews.");
+    return;
+  }
+  if(reviewAuth.currentUser?.uid!==REVIEW_ADMIN_UID){
+    reviewAdminOff?.();reviewQueueOff?.();reviewInvitesOff?.();
+    appRoot.innerHTML=header()+'<main class="workspace-shell admin-workspace"><a class="back-link" href="?admin=1">'+icons.back+'<span>К панели поддержки</span></a><section class="admin-login-card"><span class="section-kicker">TL REVIEWS / ОТДЕЛЬНАЯ БАЗА</span><h1>Вход для модерации</h1><p>Используй Firebase-аккаунт, созданный в проекте TL Reviews. Вход в поддержку не заменяет этот доступ.</p><form id="review-db-login"><label class="field"><span>Email</span><input type="email" name="email" autocomplete="username" required placeholder="Email Firebase"></label><label class="field"><span>Пароль</span><input type="password" name="password" autocomplete="current-password" required placeholder="Пароль Firebase"></label><div class="form-status" id="review-db-error" hidden></div><button class="submit-button" type="submit"><span>Войти в модерацию</span>'+icons.arrow+'</button></form></section></main>';
+    document.querySelector("#review-db-login").addEventListener("submit",async event=>{
+      event.preventDefault();
+      const form=event.currentTarget,button=form.querySelector("button"),box=document.querySelector("#review-db-error");
+      button.disabled=true;box.hidden=true;
+      try{
+        const credentials=await signInWithEmailAndPassword(reviewAuth,form.elements.email.value.trim(),form.elements.password.value);
+        if(credentials.user.uid!==REVIEW_ADMIN_UID){await signOut(reviewAuth);throw new Error("Этот аккаунт не совпадает с UID администратора отзывов.");}
+        await openAdminReviews(editId);
+      }catch(error){
+        console.error("TL Reviews admin login failed",error);
+        box.textContent=error.message?.startsWith("Этот аккаунт")?error.message:firebaseErrorText(error,"admin");
+        box.hidden=false;
+      }finally{button.disabled=false;}
+    });
+    return;
+  }
   reviewAdminOff?.();reviewQueueOff?.();reviewInvitesOff?.();
   let editor="";
   if(editId) editor='<section class="review-admin-editor"><div class="admin-filter-row"><span>РЕДАКТИРОВАТЬ ПУБЛИКАЦИЮ</span><span>TL REVIEWS</span></div><form id="support-review-form" class="support-review-form"><label class="field"><span>Имя или ник</span><input name="name" maxlength="50" required></label><label class="field"><span>Проект</span><input name="project" maxlength="40" required></label><label class="field"><span>Заголовок</span><input name="title" maxlength="80" required></label><label class="field"><span>Оценка</span><select name="rating"><option value="5">5 из 5</option><option value="4">4 из 5</option><option value="3">3 из 5</option><option value="2">2 из 5</option><option value="1">1 из 5</option></select></label><label class="field support-review-wide"><span>Текст отзыва</span><textarea name="text" maxlength="1200" minlength="8" required></textarea></label><label class="field support-review-wide"><span>Ссылка для связи</span><input name="contactUrl" type="url" maxlength="500"></label><div class="support-review-error" id="support-review-error" role="status" hidden></div><div class="support-review-actions"><button class="submit-button" type="submit"><span>Сохранить изменения</span>'+icons.arrow+'</button><button id="cancel-review-edit" class="logout-button" type="button">Отмена</button></div></form></section>';
   appRoot.innerHTML=header()+'<main class="workspace-shell admin-workspace review-admin-workspace"><div class="admin-title-row"><div><span class="section-kicker">ЗАКРЫТАЯ ЗОНА / TL SUPPORT</span><h1>Отзывы<span>.</span></h1><p>Создай одноразовую ссылку и отправь её автору. Сначала отзыв появится здесь, затем ты решишь, публиковать его или нет.</p></div><button id="admin-logout" class="logout-button">Выйти</button></div><nav class="support-admin-tabs"><a href="?admin=1">Входящие</a><a class="active" href="?admin=1&section=reviews">Отзывы сообщества <span>↗</span></a></nav><div class="review-workflow-grid"><section class="review-invite-manager"><div class="review-section-heading"><div><span class="section-kicker">ШАГ 01 / ПРИГЛАШЕНИЕ</span><h2>Создать ссылку</h2></div><span class="review-heading-mark">01</span></div><p>Каждая ссылка принимает один отзыв. После отправки она закрывается, а отзыв ждёт твоего одобрения.</p><form id="review-invite-form" class="review-invite-form"><label class="field"><span>Метка для тебя <small>необязательно</small></span><input name="label" maxlength="50" placeholder="Например, кому отправишь"><small class="field-hint">Эта пометка видна только тебе. Автор сам укажет ник в отзыве.</small></label><button class="submit-button" type="submit"><span>Создать одноразовую ссылку</span>'+icons.arrow+'</button></form><div id="review-invite-result" class="review-invite-result" hidden></div><div class="review-subsection-title"><span>АКТИВНЫЕ ССЫЛКИ</span><button id="cleanup-closed-invites" class="cleanup-invites-button" type="button">Удалить закрытые</button></div><div id="review-invite-list" class="review-invite-list"><div class="loading-row"><span class="boot-spinner"></span> Загружаю ссылки…</div></div></section><section class="review-queue-section"><div class="review-section-heading"><div><span class="section-kicker">ШАГ 02 / ПРОВЕРКА</span><h2>На одобрение</h2></div><span id="review-queue-count" class="review-heading-mark">…</span></div><p>Проверь содержание, ник и ссылку для связи перед публикацией. После решения ссылка удалится.</p><div id="review-queue-list" class="review-queue-list"><div class="loading-row"><span class="boot-spinner"></span> Загружаю очередь…</div></div></section></div>'+editor+'<section class="review-admin-list-section"><div class="admin-filter-row"><span>ОПУБЛИКОВАННЫЕ ОТЗЫВЫ</span><span id="review-admin-count">…</span></div><div id="support-review-list" class="support-review-list"><div class="loading-row"><span class="boot-spinner"></span> Загружаю отзывы…</div></div></section></main>';
-  document.querySelector("#admin-logout").addEventListener("click",async()=>{await signOut(auth);location.href="./";});
+  document.querySelector("#admin-logout").addEventListener("click",async()=>{await Promise.all([signOut(auth),signOut(reviewAuth)]);location.href="./";});
   document.querySelector("#review-invite-form").addEventListener("submit",createReviewInvite);
   document.querySelector("#cleanup-closed-invites").addEventListener("click",cleanupClosedReviewInvites);
   document.querySelector("#cancel-review-edit")?.addEventListener("click",()=>location.href="?admin=1&section=reviews");
   document.querySelector("#support-review-form")?.addEventListener("submit",saveSupportReview);
-  reviewAdminOff=onValue(ref(db,"publicReviews"),snapshot=>{
+  reviewAdminOff=onValue(ref(reviewDb,"publicReviews"),snapshot=>{
     const data=snapshot.val()||{};const list=Object.entries(data).map(([id,item])=>({id,...item})).sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
     const count=document.querySelector("#review-admin-count"),host=document.querySelector("#support-review-list");if(!host)return;
     if(count)count.textContent=list.length+" ОТЗЫВОВ";
@@ -301,8 +339,8 @@ function openAdminReviews(editId=""){
     host.innerHTML=list.length?list.map(item=>'<article class="support-review-row"><div class="support-review-copy"><strong>'+esc(item.title||"Отзыв")+'</strong><span>'+esc(item.name||"Анонимно")+' · '+esc(item.project||"Toolgool")+'</span><small>'+(item.contactUrl?'Связь: '+esc(item.contactUrl):"Без ссылки для связи")+'</small></div><div class="support-review-row-actions"><a class="logout-button" href="?admin=1&section=reviews&edit='+encodeURIComponent(item.id)+'">Изменить</a><button class="support-review-delete" data-remove-review="'+esc(item.id)+'">Удалить</button></div></article>').join(""):'<div class="empty-state">Пока нет опубликованных отзывов.</div>';
     host.querySelectorAll("[data-remove-review]").forEach(button=>button.addEventListener("click",()=>deleteSupportReview(button.dataset.removeReview)));
   },error=>{console.error("Review manager failed",error);const host=document.querySelector("#support-review-list");if(host)host.innerHTML='<div class="empty-state">'+esc(firebaseErrorText(error))+'</div>';});
-  reviewQueueOff=onValue(ref(db,"reviewSubmissions"),snapshot=>{reviewQueueData=snapshot.val()||{};renderReviewQueue();renderReviewInvites();},error=>{console.error("Review queue failed",error);const host=document.querySelector("#review-queue-list");if(host)host.innerHTML='<div class="empty-state">'+esc(firebaseErrorText(error))+'</div>';});
-  reviewInvitesOff=onValue(ref(db,"reviewInvites"),snapshot=>{reviewInviteData=snapshot.val()||{};renderReviewInvites();},error=>console.error("Review invites failed",error));
+  reviewQueueOff=onValue(ref(reviewDb,"reviewSubmissions"),snapshot=>{reviewQueueData=snapshot.val()||{};renderReviewQueue();renderReviewInvites();},error=>{console.error("Review queue failed",error);const host=document.querySelector("#review-queue-list");if(host)host.innerHTML='<div class="empty-state">'+esc(firebaseErrorText(error))+'</div>';});
+  reviewInvitesOff=onValue(ref(reviewDb,"reviewInvites"),snapshot=>{reviewInviteData=snapshot.val()||{};renderReviewInvites();},error=>console.error("Review invites failed",error));
 }
 function renderReviewQueue(){
   const host=document.querySelector("#review-queue-list");if(!host)return;
@@ -323,25 +361,25 @@ async function cleanupClosedReviewInvites(){
   if(!closed.length){alert("Закрытых ссылок нет.");return;}
   if(!confirm("Удалить "+closed.length+" закрытых ссылок? Удалятся только ссылки и их пометки. Отзывы в очереди и на сайте останутся."))return;
   const changes={};closed.forEach(id=>changes["reviewInvites/"+id]=null);
-  try{await update(ref(db),changes);}
+  try{await update(ref(reviewDb),changes);}
   catch(error){console.error("Closed invite cleanup failed",error);alert("Не удалось очистить закрытые ссылки.");}
 }
 async function createReviewInvite(event){
   event.preventDefault();const form=event.currentTarget,button=form.querySelector("button[type=submit]"),status=document.querySelector("#review-invite-result");button.disabled=true;
-  try{const inviteRef=push(ref(db,"reviewInvites"));const label=String(new FormData(form).get("label")||"").trim();await set(inviteRef,{active:true,createdAt:Date.now(),label});const link="https://reviews.toolgool.site/?invite="+encodeURIComponent(inviteRef.key);status.innerHTML='<span class="invite-created-label">ССЫЛКА СОЗДАНА</span><div class="invite-created-link"><input readonly value="'+esc(link)+'" aria-label="Одноразовая ссылка"><button type="button" id="copy-created-invite">Копировать</button></div><small>После одной отправки ссылка закроется.</small>';status.hidden=false;document.querySelector("#copy-created-invite").addEventListener("click",async e=>{try{await navigator.clipboard.writeText(link);e.currentTarget.textContent="Скопировано";}catch{e.currentTarget.textContent=link;}});form.reset();}
+  try{const inviteRef=push(ref(reviewDb,"reviewInvites"));const label=String(new FormData(form).get("label")||"").trim();await set(inviteRef,{active:true,createdAt:Date.now(),label});const link="https://reviews.toolgool.site/?invite="+encodeURIComponent(inviteRef.key);status.innerHTML='<span class="invite-created-label">ССЫЛКА СОЗДАНА</span><div class="invite-created-link"><input readonly value="'+esc(link)+'" aria-label="Одноразовая ссылка"><button type="button" id="copy-created-invite">Копировать</button></div><small>После одной отправки ссылка закроется.</small>';status.hidden=false;document.querySelector("#copy-created-invite").addEventListener("click",async e=>{try{await navigator.clipboard.writeText(link);e.currentTarget.textContent="Скопировано";}catch{e.currentTarget.textContent=link;}});form.reset();}
   catch(error){console.error("Invite creation failed",error);status.innerHTML='<span class="invite-error">Не удалось создать ссылку. Проверь правила Firebase.</span>';status.hidden=false;}
   finally{button.disabled=false;}
 }
 async function approveReviewSubmission(id){
   const item=reviewQueueData[id];if(!item)return;
-  const reviewRef=push(ref(db,"publicReviews"));const now=Date.now();
+  const reviewRef=push(ref(reviewDb,"publicReviews"));const now=Date.now();
   const published={name:String(item.publicName||"Анонимно"),project:String(item.project||"Другой проект"),title:String(item.title||"Отзыв"),text:String(item.text||""),rating:Number(item.rating||5),contactUrl:String(item.contactUrl||""),createdAt:now,updatedAt:now};
-  try{await update(ref(db),{["publicReviews/"+reviewRef.key]:published,["reviewSubmissions/"+id]:null,["reviewInvites/"+id]:null});}
+  try{await update(ref(reviewDb),{["publicReviews/"+reviewRef.key]:published,["reviewSubmissions/"+id]:null,["reviewInvites/"+id]:null});}
   catch(error){console.error("Review approval failed",error);alert("Не удалось опубликовать отзыв. Проверь правила Firebase.");}
 }
 async function rejectReviewSubmission(id){
   if(!confirm("Отклонить отзыв? Он не появится на сайте. Заявка останется в истории, а одноразовая ссылка и её пометка удалятся."))return;
-  try{const now=Date.now();await update(ref(db),{["reviewSubmissions/"+id+"/status"]:"rejected",["reviewInvites/"+id]:null});}
+  try{const now=Date.now();await update(ref(reviewDb),{["reviewSubmissions/"+id+"/status"]:"rejected",["reviewInvites/"+id]:null});}
   catch(error){console.error("Review rejection failed",error);alert("Не удалось отклонить отзыв. Проверь правила Firebase.");}
 }
 function validReviewLink(value){try{const url=new URL(String(value||""));return ["http:","https:"].includes(url.protocol)?url.href:"";}catch{return "";}}
@@ -349,12 +387,12 @@ async function saveSupportReview(event){
   event.preventDefault();const form=event.currentTarget,data=new FormData(form),error=document.querySelector("#support-review-error");
   const contactUrl=String(data.get("contactUrl")||"").trim();if(contactUrl&&!validReviewLink(contactUrl)){error.textContent="Ссылка должна начинаться с http:// или https://";error.hidden=false;return;}
   const editId=new URLSearchParams(location.search).get("edit");const payload={name:String(data.get("name")||"").trim(),project:String(data.get("project")||"").trim(),title:String(data.get("title")||"").trim(),text:String(data.get("text")||"").trim(),rating:Number(data.get("rating")||5),contactUrl,updatedAt:serverTimestamp()};
-  try{if(editId)await update(ref(db,`publicReviews/${editId}`),payload);else{const reviewRef=push(ref(db,"publicReviews"));await set(reviewRef,{...payload,createdAt:serverTimestamp()});}location.href="?admin=1&section=reviews";}
+  try{if(editId)await update(ref(reviewDb,`publicReviews/${editId}`),payload);else{const reviewRef=push(ref(reviewDb,"publicReviews"));await set(reviewRef,{...payload,createdAt:serverTimestamp()});}location.href="?admin=1&section=reviews";}
   catch(e){console.error("Review save failed",e);error.textContent="Не удалось сохранить. Проверь правила Firebase из database.rules.json.";error.hidden=false;}
 }
 async function deleteSupportReview(id){
   if(!confirm("Удалить этот отзыв? Это действие нельзя отменить."))return;
-  try{await remove(ref(db,`publicReviews/${id}`));await remove(ref(db,`reviewVotes/${id}`));}
+  try{await remove(ref(reviewDb,`publicReviews/${id}`));await remove(ref(reviewDb,`reviewVotes/${id}`));}
   catch(e){console.error("Review delete failed",e);alert("Не удалось удалить отзыв. Проверь правила Firebase.");}
 }
 
