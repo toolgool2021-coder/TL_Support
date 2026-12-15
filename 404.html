@@ -4,27 +4,92 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#101216">
-  <title>TL Support — страница не найдена</title>
+  <meta name="theme-color" content="#11110f">
+  <title>404 · TL Support</title>
   <style>
-    :root{color-scheme:dark light;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+    :root{color-scheme:dark;--bg:#11110f;--panel:#191916;--text:#f2f0e9;--muted:#a5a198;--line:rgba(242,240,233,.13);--orange:#ce8263;--orange2:#f0a37d;--mono:"DM Mono",ui-monospace,monospace;--display:"Space Grotesk",system-ui,sans-serif;--body:"Manrope",system-ui,sans-serif}
     *{box-sizing:border-box}
-    body{min-height:100svh;margin:0;display:grid;place-items:center;padding:24px;background:#0b0d12;color:#f3f4f6}
-    main{width:min(100%,520px);padding:clamp(28px,7vw,52px);border:1px solid #ffffff1c;border-radius:24px;background:#11141bdc;box-shadow:0 24px 80px #0005}
-    .code{margin:0 0 14px;color:#a6adc0;font-size:13px;font-weight:700;letter-spacing:.18em}
-    h1{margin:0;font-size:clamp(32px,8vw,48px);line-height:1.05;letter-spacing:-.04em}
-    p{margin:16px 0 28px;color:#b6bdcb;line-height:1.65}
-    a{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:12px;background:#f2f4f7;color:#11141b;font-weight:700;text-decoration:none}
-    a:focus-visible{outline:3px solid #93a8ff;outline-offset:4px}
-    @media(prefers-color-scheme:light){body{background:#f4f5f7;color:#141820}main{background:#fff;border-color:#dfe3e9;box-shadow:0 20px 60px #15203912}.code,p{color:#687181}a{background:#171a22;color:#fff}}
+    html{min-height:100%;background:var(--bg)}
+    body{min-height:100svh;margin:0;display:grid;place-items:center;overflow:hidden;padding:26px;color:var(--text);font-family:var(--body);background:radial-gradient(ellipse at 24% 13%,rgba(206,130,99,.13),transparent 30%),radial-gradient(ellipse at 90% 84%,rgba(206,130,99,.1),transparent 28%),#11110f}
+    body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.24;background-image:linear-gradient(rgba(242,240,233,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(242,240,233,.04) 1px,transparent 1px);background-size:54px 54px;mask-image:radial-gradient(ellipse at center,black,transparent 78%)}
+    body:after{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 30%,rgba(206,130,99,.035) 50%,transparent 70%);transform:translateX(-100%);animation:light-sweep 9s ease-in-out infinite}
+    .shell{position:relative;isolation:isolate;width:min(100%,1000px);min-height:min(650px,calc(100svh - 52px));display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;border:1px solid var(--line);border-radius:28px;background:linear-gradient(145deg,rgba(29,29,26,.96),rgba(20,20,18,.98));box-shadow:0 36px 110px rgba(0,0,0,.5);animation:shell-in .75s cubic-bezier(.2,.8,.2,1) both}
+    .shell:before{content:"";position:absolute;z-index:-1;inset:auto -9% -30% 40%;height:70%;border:1px solid rgba(206,130,99,.12);border-radius:50%;transform:rotate(-16deg);box-shadow:0 0 0 36px rgba(206,130,99,.025),0 0 0 82px rgba(206,130,99,.018);animation:map-drift 16s ease-in-out infinite alternate}
+    .topbar,.footer{display:flex;align-items:center;justify-content:space-between;padding:23px clamp(22px,5vw,52px)}
+    .topbar{border-bottom:1px solid var(--line)}
+    .brand{display:inline-flex;align-items:center;gap:11px;color:var(--text);font:800 11px var(--body);letter-spacing:.15em;text-decoration:none}
+    .mark{position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--orange);color:#211713;font:700 12px var(--mono);box-shadow:0 0 26px rgba(206,130,99,.18)}
+    .brand-sub{display:block;margin-top:3px;color:#88857d;font:8px var(--mono);letter-spacing:.18em}
+    .top-tag,.footer-note{color:var(--muted);font:10px var(--mono);letter-spacing:.14em;text-transform:uppercase}
+    .content{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,.86fr);align-items:center;gap:22px;padding:clamp(30px,6vw,66px) clamp(24px,7vw,72px)}
+    .copy{position:relative;z-index:2;animation:rise .8s .1s both}
+    .eyebrow{display:flex;align-items:center;gap:10px;margin:0 0 17px;color:var(--muted);font:11px var(--mono);letter-spacing:.15em;text-transform:uppercase}
+    .signal{position:relative;width:9px;height:9px;border-radius:50%;background:var(--orange2);box-shadow:0 0 16px rgba(240,163,125,.75);animation:signal 2.3s ease-out infinite}
+    h1{max-width:530px;margin:0;font:600 clamp(38px,5.2vw,63px)/1.02 var(--display);letter-spacing:-.06em}
+    .body-copy{max-width:430px;margin:19px 0 29px;color:#b9b5aa;font-size:15px;line-height:1.75}
+    .actions{display:flex;flex-wrap:wrap;gap:11px}
+    .button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:51px;padding:0 19px;overflow:hidden;border:1px solid var(--line);border-radius:12px;color:var(--text);font:700 13px var(--body);text-decoration:none;transition:transform .25s,border-color .25s,background .25s}
+    .button:hover{transform:translateY(-3px);border-color:rgba(240,163,125,.55)}
+    .button-primary{border-color:var(--orange);background:var(--orange);color:#251a15}
+    .button-primary:before{content:"";position:absolute;inset:-50% auto -50% -45%;width:25%;transform:rotate(22deg);background:rgba(255,255,255,.38);animation:button-glint 4.8s 1.4s infinite}
+    .arrow{font-size:18px;transition:transform .25s}.button:hover .arrow{transform:translate(3px,-2px)}
+    .map{position:relative;display:grid;place-items:center;min-height:330px;animation:rise .9s .2s both}
+    .map-frame{position:absolute;width:min(32vw,320px);aspect-ratio:1;border:1px solid rgba(206,130,99,.17);border-radius:34px;transform:rotate(45deg);animation:frame-turn 32s linear infinite}
+    .map-frame:before,.map-frame:after{content:"";position:absolute;inset:12%;border:1px dashed rgba(206,130,99,.2);border-radius:28px}
+    .map-frame:after{inset:27%;border-style:solid;opacity:.7}
+    .route{position:absolute;width:260px;height:220px;overflow:visible}
+    .route path{fill:none;stroke:var(--orange);stroke-width:1.8;stroke-linecap:round;stroke-dasharray:5 8;stroke-dashoffset:120;animation:route-draw 5s ease-in-out infinite alternate}
+    .route circle{fill:var(--orange2);stroke:#231a16;stroke-width:5;animation:route-node 2.5s ease-in-out infinite}
+    .route circle:last-child{animation-delay:1.2s}
+    .pin{position:relative;display:grid;place-items:center;width:160px;height:160px;border:1px solid rgba(206,130,99,.4);border-radius:50%;background:radial-gradient(circle,rgba(206,130,99,.14),rgba(25,25,22,.95) 70%);box-shadow:0 0 72px rgba(206,130,99,.09),inset 0 0 30px rgba(206,130,99,.08);animation:pin-float 5s ease-in-out infinite}
+    .pin:before{content:"";position:absolute;inset:14px;border:1px solid rgba(242,240,233,.11);border-radius:50%;animation:pin-ring 3s ease-in-out infinite}
+    .pin-icon{width:46px;height:58px;border:2px solid var(--orange2);border-radius:24px 24px 24px 3px;transform:rotate(-45deg);display:grid;place-items:center;box-shadow:0 0 22px rgba(240,163,125,.12)}
+    .pin-icon:before{content:"";width:9px;height:9px;border:1.5px solid var(--orange2);border-radius:50%}
+    .map-label{position:absolute;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#1a1a17;color:#c4bfb4;font:9px var(--mono);letter-spacing:.1em;box-shadow:0 10px 28px #0003;animation:tag-float 4.2s ease-in-out infinite}
+    .tag-a{top:12%;right:1%}.tag-b{bottom:12%;left:0;animation-delay:-2s;color:var(--orange2)}
+    .footer{border-top:1px solid var(--line)}
+    .footer a{color:var(--muted);font:10px var(--mono);letter-spacing:.12em;text-decoration:none;transition:color .2s}
+    .footer a:hover{color:var(--orange2)}
+    @keyframes shell-in{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes rise{from{opacity:0;transform:translateY(17px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes route-draw{from{stroke-dashoffset:120;opacity:.45}to{stroke-dashoffset:0;opacity:1}}
+    @keyframes route-node{0%,100%{r:5;filter:drop-shadow(0 0 0 rgba(240,163,125,0))}50%{r:8;filter:drop-shadow(0 0 8px rgba(240,163,125,.8))}}
+    @keyframes frame-turn{to{transform:rotate(405deg)}}
+    @keyframes pin-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+    @keyframes pin-ring{0%,100%{transform:scale(.96);opacity:.5}50%{transform:scale(1.05);opacity:1}}
+    @keyframes signal{0%{box-shadow:0 0 0 0 rgba(240,163,125,.6)}75%,100%{box-shadow:0 0 0 9px rgba(240,163,125,0)}}
+    @keyframes tag-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+    @keyframes button-glint{0%,60%{left:-45%}84%,100%{left:130%}}
+    @keyframes map-drift{to{transform:rotate(-7deg) translateY(-3%)}}
+    @keyframes light-sweep{0%,65%{transform:translateX(-100%)}90%,100%{transform:translateX(100%)}}
+    @media(max-width:740px){body{padding:12px}.shell{min-height:calc(100svh - 24px);border-radius:21px}.topbar,.footer{padding:18px 20px}.content{grid-template-columns:1fr;gap:2px;padding:30px 24px 25px}.map{grid-row:1;min-height:215px}.map-frame{width:min(52vw,205px)}.route{width:220px;height:190px}.pin{width:122px;height:122px}.pin-icon{width:39px;height:49px}.tag-a{right:2%;top:6%}.tag-b{left:1%;bottom:5%}h1{font-size:clamp(38px,10vw,54px)}.body-copy{font-size:14px;margin:15px 0 23px}.button{flex:1 1 165px}.footer-note{font-size:8px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
   </style>
 </head>
 <body>
-  <main>
-    <p class="code">404 · TL SUPPORT</p>
-    <h1>Страница не найдена</h1>
-    <p>Такого адреса нет или страница была перемещена.</p>
-    <a href="/">На главную</a>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="TL Support на главную"><span class="mark" aria-hidden="true">TL</span><span>TOOLGOOL<span class="brand-sub">SUPPORT STUDIO</span></span></a>
+      <span class="top-tag">TL / HELP DESK</span>
+    </header>
+    <section class="content" aria-labelledby="title">
+      <div class="copy">
+        <p class="eyebrow"><span class="signal" aria-hidden="true"></span>404 · МАРШРУТ НЕ НАЙДЕН</p>
+        <h1 id="title">Потерялись<br>на маршруте.</h1>
+        <p class="body-copy">Этой страницы нет по указанному адресу. Вернись в центр поддержки или открой свои обращения.</p>
+        <nav class="actions" aria-label="Куда перейти">
+          <a class="button button-primary" href="/"><span>Центр поддержки</span><span class="arrow" aria-hidden="true">↗</span></a>
+          <a class="button" href="/?requests=1"><span>Мои обращения</span><span class="arrow" aria-hidden="true">↗</span></a>
+        </nav>
+      </div>
+      <div class="map" aria-hidden="true">
+        <div class="map-frame"></div>
+        <svg class="route" viewBox="0 0 260 220"><path d="M23 175H82V126H130V82H186V43H234"/><circle cx="23" cy="175" r="5"/><circle cx="234" cy="43" r="5"/></svg>
+        <div class="pin"><div class="pin-icon"></div></div>
+        <span class="map-label tag-a">СВЯЗЬ ПОТЕРЯНА</span><span class="map-label tag-b">МАРШРУТ → ГЛАВНАЯ</span>
+      </div>
+    </section>
+    <footer class="footer"><span class="footer-note">ПОДДЕРЖКА ПРОЕКТОВ TOOLGOOL</span><a href="https://toolgool.site/">TOOLGOOL.SITE ↗</a></footer>
   </main>
 </body>
 </html>
