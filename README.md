@@ -12,7 +12,7 @@
 
 ## Обращения и переписка
 
-Новые обращения сохраняются в Firebase Realtime Database в `supportTickets`. Пользователь сможет увидеть ответ в разделе «Мои обращения» (`?requests=1`) или открыть ссылку на заявку (`?ticket=ID`) в том же браузере, где её создали.
+Новые обращения сохраняются в Firebase Realtime Database проекта TL Support в `supportTickets`. Пользователь сможет увидеть ответ в разделе «Мои обращения» (`?requests=1`) или открыть ссылку на заявку (`?ticket=ID`) в том же браузере, где её создали.
 
 Сайт не рассылает уведомления на почту или в Telegram. Переписка обновляется в реальном времени, пока пользователь открыл страницу заявки. При очистке данных браузера анонимный доступ к старым заявкам теряется.
 
@@ -20,18 +20,21 @@
 
 В панели администратора есть вкладка «Отзывы сообщества». Создай одноразовую ссылку и отправь её автору. Его отзыв сначала появится в очереди на одобрение. Можно оставить автора анонимным, показать его ник и добавить необязательную ссылку для связи. После одобрения отзыв появится на https://reviews.toolgool.site/.
 
-Опубликованные отзывы хранятся в `publicReviews`, одноразовые приглашения в `reviewInvites`, непроверенные отзывы в закрытом узле `reviewSubmissions`. Реакции хранятся в `reviewVotes` под анонимной Firebase-сессией посетителя. Для включения этих функций нужно опубликовать правила из `database.rules.json` в Firebase Console → Realtime Database → Rules. Публичное чтение отзывов и оценок разрешено, а управление отзывами доступно только UID администратора.
+Отзывы, приглашения, очередь и реакции хранятся в отдельном проекте Firebase `tl-reviews-ee455`. Входящие обращения поддержки остаются в проекте TL Support. Для управления отзывами нужно войти в TL Support и отдельно авторизоваться аккаунтом администратора проекта TL Reviews.
+
+Параметры отдельного проекта находятся в `firebase-reviews-config.js`. Правила базы TL Reviews хранятся в репозитории TL_Reviews в `database.rules.json`. В новом проекте включены Email/Password и Anonymous; Authorized domains должны включать `support.toolgool.site` и `reviews.toolgool.site`.
 
 ## Однократная настройка панели поддержки
 
-1. В Firebase Authentication включи Email/Password. Anonymous оставь включённым для посетителей.
+1. В проекте Firebase TL Support включи Email/Password. Anonymous оставь включённым для посетителей.
 2. Создай аккаунт поддержки в Authentication → Users.
-3. UID администратора указан в `database.rules.json`. Используй для панели аккаунт с этим UID.
-4. Опубликуй правила из `database.rules.json` в Firebase Console → Realtime Database → Rules.
+3. UID администратора обращений указан в `database.rules.json`. Используй для панели входящих аккаунт с этим UID.
+4. В проекте TL Reviews создай отдельный аккаунт администратора. Его UID должен совпадать с UID в коде TL Reviews и правилах базы.
+5. Добавь домены сайтов в Authentication → Settings → Authorized domains каждого проекта, где используется вход.
 
 ## Firebase и GitHub Pages
 
-Параметры Firebase находятся в `firebase-config.js`. Firebase Authentication, Realtime Database и Authorized domains должны быть настроены. Корневой CNAME указывает на `support.toolgool.site`. Для публикации включи GitHub Pages для ветки `main` и корневой папки; DNS для домена настраивается у регистратора отдельно.
+Параметры базы обращений находятся в `firebase-config.js`. Для TL Support настрой Firebase Authentication, Realtime Database и Authorized domains. Корневой CNAME указывает на `support.toolgool.site`. Для публикации включи GitHub Pages для ветки `main` и корневой папки; DNS для домена настраивается у регистратора отдельно.
 
 ## Изменение направлений
 
@@ -45,7 +48,8 @@
 
 - `index.html` — страница приложения и метаданные.
 - `styles.css` — темы главной, направлений, формы и панели администратора.
-- `app.js` — формы, обращения, inbox, переписка и раздел отзывов.
-- `firebase-config.js` — параметры Firebase.
-- `database.rules.json` — правила доступа к базе.
+- `app.js` — формы, обращения, inbox, переписка и отдельная модерация отзывов.
+- `firebase-config.js` — параметры Firebase базы поддержки.
+- `firebase-reviews-config.js` — параметры Firebase базы отзывов.
+- `database.rules.json` — правила доступа базы TL Support.
 - `assets/mark.svg` — знак поддержки.
