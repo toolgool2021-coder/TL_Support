@@ -63,7 +63,7 @@
     @keyframes map-drift{to{transform:rotate(-7deg) translateY(-3%)}}
     @keyframes light-sweep{0%,65%{transform:translateX(-100%)}90%,100%{transform:translateX(100%)}}
     @media(max-width:740px){body{padding:12px}.shell{min-height:calc(100svh - 24px);border-radius:21px}.topbar,.footer{padding:18px 20px}.content{grid-template-columns:1fr;gap:2px;padding:30px 24px 25px}.map{grid-row:1;min-height:215px}.map-frame{width:min(52vw,205px)}.route{width:220px;height:190px}.pin{width:122px;height:122px}.pin-icon{width:39px;height:49px}.tag-a{right:2%;top:6%}.tag-b{left:1%;bottom:5%}h1{font-size:clamp(38px,10vw,54px)}.body-copy{font-size:14px;margin:15px 0 23px}.button{flex:1 1 165px}.footer-note{font-size:8px}}
-    @media(prefers-reduced-motion:reduce){.map-drift,.orbit,.orbit-reverse,.route-node,.frame-turn,.pin-float,.label-float{animation-duration:12s!important}.core-pulse,.signal,.star-twinkle,.sheen,.light-sweep{animation-duration:5s!important}}</style>
+    @media(prefers-reduced-motion:reduce){.map-drift,.orbit,.orbit-reverse,.route-node,.frame-turn,.pin-float,.label-float{animation-duration:12s!important}.core-pulse,.signal,.star-twinkle,.sheen,.light-sweep{animation-duration:5s!important}}.arrow{font-size:0!important;display:inline-grid;place-items:center;width:18px;height:18px}.arrow svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.55;transition:transform .25s}.button:hover .arrow svg{transform:translate(3px,-3px)}.map-frame{animation-duration:8s!important}.route path{animation-duration:3.3s!important}.route circle{animation-duration:1.6s!important}.pin{animation-duration:2.2s!important}.map-label{animation-duration:2.6s!important}.shell:before{animation-duration:9s!important}body:after{animation-duration:5.5s!important}@media(prefers-reduced-motion:reduce){.map-frame,.route path,.route circle,.pin,.map-label,.shell:before,body:after{animation-duration:8s!important}.signal{animation-duration:3s!important}}</style>
 </head>
 <body>
   <main class="shell">
@@ -77,7 +77,7 @@
         <h1 id="title">Потерялись<br>на маршруте.</h1>
         <p class="body-copy">Этой страницы нет по указанному адресу. Вернись в центр поддержки или открой свои обращения.</p>
         <nav class="actions" aria-label="Куда перейти">
-          <a class="button button-primary" href="/"><span>Центр поддержки</span><span class="arrow" aria-hidden="true">↗</span></a>
+          <a class="button button-primary" href="/"><span>Центр поддержки</span><span class="arrow" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 12 12 4M5 4h7v7"/></svg></span></a>
           <a class="button" href="/?requests=1"><span>Мои обращения</span><span class="arrow" aria-hidden="true">↗</span></a>
         </nav>
       </div>
