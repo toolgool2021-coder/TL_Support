@@ -709,3 +709,37 @@ body[data-theme="gdps"] .reply-status{background:#fff4f1;border-color:#d8a89e;co
 .hub-cards .hub-card[hidden]{display:none}
 .card-chess{--card-accent:#a98bff!important}
 @media(max-width:600px){.hub-search{max-width:none;margin-bottom:16px;min-height:50px}}
+
+
+/* TL Chess support theme follows the chess site's dark violet palette. */
+body[data-theme="chess"]{color-scheme:dark;background:#11111c;color:#efedfa;--text:#efedfa;--muted:#a8a5bc;--line:#383449;--route-accent:#aa93fa;--input-bg:#1c1b2a;--input-text:#efedfa;--input-placeholder:#89869d;--card-bg:#1c1b2a;--button-ink:#191329;background-image:radial-gradient(ellipse at 18% 0%,#33294f 0,transparent 42%),radial-gradient(ellipse at 90% 58%,#211d36 0,transparent 42%)}
+body[data-theme="chess"] .project-topbar{background:#171622ef;border-color:#383449;backdrop-filter:blur(16px)}
+body[data-theme="chess"] .project-topbar .brand{color:#f3efff;letter-spacing:-.04em}
+body[data-theme="chess"] .project-topbar .brand small{color:#a8a5bc}
+body[data-theme="chess"] .project-header-mark{border-color:#51446d;background:#aa93fa20;box-shadow:0 0 22px #aa93fa18}
+body[data-theme="chess"] .project-header-mark img{border-radius:10px}
+body[data-theme="chess"] .support-shell{width:min(1120px,calc(100% - 48px))}
+body[data-theme="chess"] .back-link{color:#bcb8ce}
+body[data-theme="chess"] .support-hero{min-height:310px;border-color:#383449}
+body[data-theme="chess"] .support-eyebrow{color:#c8b5ff}
+body[data-theme="chess"] .live-dot{background:#aa93fa;box-shadow:0 0 14px #aa93fa99}
+body[data-theme="chess"] .support-hero-copy h1{color:#f4f1ff;letter-spacing:-.075em}
+body[data-theme="chess"] .support-hero-copy h1 em{font-style:normal;color:#bca7ff}
+body[data-theme="chess"] .support-hero-copy p{color:#b3afc4}
+body[data-theme="chess"] .project-hero-card{border-color:#51446d;border-radius:20px;background:linear-gradient(145deg,#252137,#1b1a29);box-shadow:0 20px 55px #09081166}
+body[data-theme="chess"] .project-hero-card>img{border:1px solid #aa93fa55;border-radius:14px;box-shadow:0 0 26px #aa93fa22}
+body[data-theme="chess"] .project-hero-card span{color:#b7a5e8}
+body[data-theme="chess"] .form-layout{gap:30px}
+body[data-theme="chess"] .ticket-form,body[data-theme="chess"] .side-project-card,body[data-theme="chess"] .side-answer-card{border-color:#383449;border-radius:18px;background:#1c1b2a;box-shadow:0 16px 42px #08081140}
+body[data-theme="chess"] .form-title-row{border-color:#383449}
+body[data-theme="chess"] .form-title-row h2{color:#efedfa}
+body[data-theme="chess"] .field input,body[data-theme="chess"] .field select,body[data-theme="chess"] .field textarea{border-color:#454057;border-radius:12px;background:#252437;color:#efedfa}
+body[data-theme="chess"] .field input:focus,body[data-theme="chess"] .field select:focus,body[data-theme="chess"] .field textarea:focus{border-color:#aa93fa;background:#2a283d;box-shadow:0 0 0 3px #aa93fa25}
+body[data-theme="chess"] .field select option{background:#1c1b2a;color:#efedfa}
+body[data-theme="chess"] .consent input:checked{background:#aa93fa;border-color:#aa93fa;box-shadow:inset 0 0 0 3px #191329}
+body[data-theme="chess"] .submit-button{border:0;border-radius:12px;background:linear-gradient(105deg,#b59cff,#9b7df0);color:#191329;box-shadow:0 8px 24px #aa93fa25}
+body[data-theme="chess"] .submit-button:hover{filter:brightness(1.08)}
+body[data-theme="chess"] .route-footer{border-color:#383449;color:#aaa5bc}
+body[data-theme="chess"] .route-footer a{color:#c5b3ff}
+@media(max-width:800px){body[data-theme="chess"] .support-shell{width:min(100% - 38px,680px)}body[data-theme="chess"] .form-layout{grid-template-columns:minmax(0,1fr);gap:18px}body[data-theme="chess"] .support-side{grid-template-columns:1fr}}
+@media(max-width:540px){body[data-theme="chess"] .support-shell{width:calc(100% - 32px)}body[data-theme="chess"] .support-hero{grid-template-columns:minmax(0,1fr);min-height:unset;padding:30px 0 24px}body[data-theme="chess"] .support-hero-art{height:auto;min-height:132px;padding:12px 0 5px}body[data-theme="chess"] .support-hero-copy h1{font-size:clamp(38px,12vw,58px)}body[data-theme="chess"] .ticket-form{padding:16px;border-radius:15px}}
