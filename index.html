@@ -42,7 +42,7 @@
     window.setTimeout(() => {
       const root = document.querySelector("#app");
       if (!root?.querySelector(".boot")) return;
-      root.innerHTML = '<main class="boot-error" role="alert"><h1>Сайт не загрузился</h1><p>Не удалось загрузить файлы Firebase. Проверь интернет и попробуй обновить страницу.</p><button type="button" id="boot-retry">Обновить страницу</button></main>';
+      root.innerHTML = '<main class="boot-error" role="alert"><h1>Сайт не загрузился</h1><p>Не удалось запустить центр поддержки. Проверь подключение к интернету и открой сайт в обычном браузере. Если проблема повторится, попробуй обновить страницу позже.</p><button type="button" id="boot-retry">Обновить страницу</button></main>';
       document.querySelector("#boot-retry")?.addEventListener("click", () => location.reload());
     }, 15000);
   </script>
