@@ -104,11 +104,11 @@ function renderHome(){
     <section class="hub-note"><span class="note-number">i</span><p>Опиши, что именно произошло и какие шаги привели к проблеме. Не отправляй пароли и коды входа.</p><span class="note-tail">TL / HELP DESK</span></section>
     <footer class="hub-footer"><span>TL SUPPORT STUDIO</span><span>СОЗДАНО TOOLGOOL</span><a href="?admin=1">ВХОД ДЛЯ ПОДДЕРЖКИ ${icons.arrow}</a></footer>
   </main>`;
-  const search=$("project-search"), cards=document.querySelector(".hub-cards"), count=$("project-search-count"), empty=$("project-search-empty");
+  const search=$("project-search"), cardGrid=document.querySelector(".hub-cards"), count=$("project-search-count"), empty=$("project-search-empty");
   search?.addEventListener("input",()=>{
     const query=search.value.trim().toLocaleLowerCase("ru");
     let shown=0;
-    cards?.querySelectorAll(".hub-card").forEach(card=>{
+    cardGrid?.querySelectorAll(".hub-card").forEach(card=>{
       const match=!query||card.dataset.search.toLocaleLowerCase("ru").includes(query);
       card.hidden=!match;if(match)shown++;
     });
