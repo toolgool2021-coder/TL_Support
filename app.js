@@ -20,6 +20,7 @@ const products = {
   tlschool: { id:"tlschool", title:"TL School", code:"TL SCHOOL / SUPPORT", description:"Расписание, звонки и учебные инструменты", url:"https://tlschool.duckdns.org/", logo:"https://raw.githubusercontent.com/toolgool2021-coder/TL-Schedules/main/pwa-icon.png", accent:"#b9f582", topics:["Ошибка в расписании","Не работает таймер","Проблема с отображением","Вопрос по функциям","Идея или предложение","Другое"], detailLabel:"Раздел или устройство", detailPlaceholder:"Например, расписание на Android", theme:"school", eyebrow:"TL SCHEDULES // SUPPORT" },
   tlwebsite: { id:"tlwebsite", title:"TL Website", code:"TOOLGOOL.SITE / SUPPORT", description:"Личный сайт Toolgool и переходы к проектам", url:"https://toolgool.site/", logo:"https://toolgool.site/images/icon.jpg", accent:"#c3fb65", topics:["Ссылка не работает","Проблема с отображением","Не открывается раздел","Вопрос по сайту","Другое"], detailLabel:"Страница или ссылка", detailPlaceholder:"Например, раздел проектов", theme:"website", eyebrow:"PERSONAL SPACE // SUPPORT" },
   answers: { id:"answers", title:"TL Answers", brandLabel:"ПРОСТРАНСТВО КЛАССА", code:"TL ANSWERS / SUPPORT", description:"Учебные материалы и общение класса в одном месте", url:"https://answers.toolgool.site/", logo:"", accent:"#c3fb65", topics:["Не получается войти","Проблема с материалом","Ошибка или сбой","Вопрос по функциям","Другое"], detailLabel:"Раздел или материал", detailPlaceholder:"Например, вход или публикация", theme:"answers", eyebrow:"TL / CLASS WORKSPACE" },
+  chess: { id:"chess", title:"TL Chess", code:"TL CHESS / SUPPORT", description:"Онлайн-шахматы, тренировка, рейтинг и Stockfish", url:"https://chess.toolgool.site/", accent:"#a98bff", topics:["Не запускается партия","Проблема с аккаунтом или рейтингом","Ошибка Stockfish или анализа","Премувы и управление доской","Бот или тренировка","Скин и оформление","Идея или предложение","Другое"], detailLabel:"Раздел или режим", detailPlaceholder:"Например, бот 800 или анализ партии", theme:"chess", eyebrow:"CHESS SUPPORT // TOOLGOOL" },
   other: { id:"other", title:"Другие проекты", code:"TL / SUPPORT", description:"Общий вопрос или помощь по другому проекту Toolgool", url:"", accent:"#c65b38", topics:["Ошибка или сбой","Вопрос по проекту","Идея или предложение","Другое"], detailLabel:"Какой проект?", detailPlaceholder:"Напиши название проекта", theme:"hub", eyebrow:"ОБЩАЯ ПОДДЕРЖКА // TOOLGOOL" }
 };
 const ADMIN_UID = "Ry9R5dDIfFVkVDXHPoKNun6MZTi2";
@@ -80,12 +81,12 @@ function projectMark(product){
 }
 function projectCard(product,index){
   const id=product.id, label=id==="nexora_ai"?"NEXORA AI":id==="tlwebsite"?"TL WEBSITE":id==="tlschool"?"TL SCHOOL":id.toUpperCase();
-  return `<a class="hub-card card-project card-${esc(id)}" href="?product=${encodeURIComponent(id)}" style="--i:${index};--card-accent:${esc(product.accent)}"><span class="card-index">${String(index+1).padStart(2,"0")} / ${esc(label)}</span><span class="hub-card-symbol project-logo">${projectMark(product)}</span><span class="hub-card-title">${esc(product.title)}</span><span class="hub-card-desc">${esc(product.description)}</span><span class="hub-card-arrow">${icons.arrow}</span></a>`;
+  return `<a class="hub-card card-project card-${esc(id)}" data-search="${esc([product.title,product.description,...product.topics].join(" "))}" href="?product=${encodeURIComponent(id)}" style="--i:${index};--card-accent:${esc(product.accent)}"><span class="card-index">${String(index+1).padStart(2,"0")} / ${esc(label)}</span><span class="hub-card-symbol project-logo">${projectMark(product)}</span><span class="hub-card-title">${esc(product.title)}</span><span class="hub-card-desc">${esc(product.description)}</span><span class="hub-card-arrow">${icons.arrow}</span></a>`;
 }
 
 function renderHome(){
   setTheme("hub");
-  const cards=[products.plugins,products.gdps,products.nexora,products.nexora_ai,products.tlschool,products.tlwebsite,products.answers,products.other];
+  const cards=[products.chess,products.plugins,products.gdps,products.nexora,products.nexora_ai,products.tlschool,products.tlwebsite,products.answers,products.other];
   appRoot.innerHTML=`
   ${header()}
   <main class="hub-shell">
@@ -98,11 +99,22 @@ function renderHome(){
       <div class="hub-art" aria-label="Проекты поддержки"><div class="home-project-logos"><div class="home-project-logo"><img src="./assets/tl-plugins-mark.svg" alt="TL Plugins"><span>TL Plugins</span></div><div class="home-project-logo"><img src="./assets/tl-gdps-logo.jpg" alt="TL GDPS"><span>TL GDPS</span></div></div><span class="home-art-caption">ПОДДЕРЖКА ПРОЕКТОВ TOOLGOOL</span></div>
     </section>
     <section class="choose-section" id="choose"><div class="section-head"><div><span class="section-kicker">НАПРАВЛЕНИЯ</span><h2>С чего начнём?</h2></div><span class="section-side-note">ВЫБЕРИ ПРОЕКТ <b>↘</b></span></div>
-      <div class="hub-cards">${cards.map(projectCard).join("")}</div>
+      <label class="hub-search"><span class="search-mark" aria-hidden="true">⌕</span><input id="project-search" type="search" autocomplete="off" placeholder="Поиск по проектам и темам" aria-label="Поиск по проектам и темам"><span id="project-search-count" class="search-count">${cards.length}</span></label><div class="hub-cards">${cards.map(projectCard).join("")}</div><p id="project-search-empty" class="search-empty" hidden>Ничего не нашлось. Попробуй другое слово.</p>
     </section>
     <section class="hub-note"><span class="note-number">i</span><p>Опиши, что именно произошло и какие шаги привели к проблеме. Не отправляй пароли и коды входа.</p><span class="note-tail">TL / HELP DESK</span></section>
     <footer class="hub-footer"><span>TL SUPPORT STUDIO</span><span>СОЗДАНО TOOLGOOL</span><a href="?admin=1">ВХОД ДЛЯ ПОДДЕРЖКИ ${icons.arrow}</a></footer>
   </main>`;
+  const search=$("project-search"), cards=document.querySelector(".hub-cards"), count=$("project-search-count"), empty=$("project-search-empty");
+  search?.addEventListener("input",()=>{
+    const query=search.value.trim().toLocaleLowerCase("ru");
+    let shown=0;
+    cards?.querySelectorAll(".hub-card").forEach(card=>{
+      const match=!query||card.dataset.search.toLocaleLowerCase("ru").includes(query);
+      card.hidden=!match;if(match)shown++;
+    });
+    if(count)count.textContent=String(shown);
+    if(empty)empty.hidden=shown>0;
+  });
 }
 
 function renderForm(product){
